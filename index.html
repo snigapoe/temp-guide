@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ColdGuard / Digicoder — Interactive Staff & Admin Training Hub</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --emerald: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1e3a8a 0%, #0f172a 52%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 32px 18px;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .hero {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .logo-badge {
+    width: 58px; height: 58px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    box-shadow: 0 10px 28px rgba(37, 99, 235, 0.45);
+  }
+  h1 { font-size: clamp(22px, 4vw, 32px); font-weight: 900; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 14.5px; max-width: 640px; }
+  .privacy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: rgba(30, 41, 59, 0.88);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: #60a5fa;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.45);
+  }
+  .card.admin:hover { border-color: #34d399; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .tag-blue { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+  .tag-green { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+  .card h2 { font-size: 19px; font-weight: 800; margin-bottom: 8px; }
+  .card p { font-size: 13.5px; color: #cbd5e1; margin-bottom: 14px; }
+  .list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .list li::before { content: "✓ "; color: #38bdf8; font-weight: 900; }
+  .card.admin .list li::before { color: #34d399; }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 13.5px;
+    background: #2563eb;
+    color: #fff;
+  }
+  .card.admin .cta { background: #059669; }
+  .share-box {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .copy-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .copy-btn {
+    cursor: pointer;
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .copy-btn:hover { background: #334155; }
+  footer {
+    text-align: center;
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 28px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="logo-badge">🌡️</div>
+      <span class="privacy-pill">🔒 Privacy-Masked Sandbox • Safe for Public / Staff Sharing</span>
+      <h1>Temperature &amp; Humidity Surveillance Training Hub</h1>
+      <p class="subtitle">
+        Choose a hands-on interactive simulator below to practice recording daily shift temperatures on Telegram &amp; Web, or managing subunits and 2-person monthly report sign-off.
+      </p>
+    </div>
+
+    <div class="grid">
+      <!-- MODULE 1: STAFF -->
+      <a class="card" href="staff.html">
+        <div>
+          <span class="tag tag-blue">Module 1 • For All Duty Staff</span>
+          <h2>📱 Staff Temperature Recording Simulator</h2>
+          <p>Interactive Telegram Bot + Live Website Surveillance Chart side-by-side.</p>
+          <ul class="list">
+            <li>Upload thermometer photos &amp; scan with Multimodal AI</li>
+            <li>Shared guest account recorder name vs. Personal PIN pairing</li>
+            <li>Fix misread AI digits via <strong>Quick Edit All (6 Values)</strong></li>
+            <li>Darkened LCD / glare error fallback to Manual Recording</li>
+            <li>Out-of-range excursion remarks &amp; Website <strong>+ Fill</strong> backfill</li>
+          </ul>
+        </div>
+        <div class="cta">Launch Staff Recording Guide →</div>
+      </a>
+
+      <!-- MODULE 2: ADMIN & VERIFIER / PREPARER -->
+      <a class="card admin" href="admin.html">
+        <div>
+          <span class="tag tag-green">Module 2 • For Admins, Preparers &amp; Verifiers</span>
+          <h2>⚙️ Admin Setup &amp; 2-Person Sign-Off Simulator</h2>
+          <p>Switch roles between Facility Admin, Primary/Backup Preparer, and Unit Head Verifier.</p>
+          <ul class="list">
+            <li>Create Subunits, ISO Form Codes &amp; assign 4 Sign-Off Officers</li>
+            <li>Register Rooms &amp; Dual-Sensor (IN/OUT) chillers with CF (°C)</li>
+            <li>Create Staff accounts, Subunit roles &amp; Telegram QR PINs</li>
+            <li>2-Person Monthly Report Sign-Off (Demo password: <code>pass123</code>)</li>
+            <li>1-Tap Telegram Backup Approval &amp; Duplex Back-Page Incident Sheet</li>
+          </ul>
+        </div>
+        <div class="cta">Launch Admin &amp; Sign-Off Guide →</div>
+      </a>
+    </div>
+
+    <div class="share-box">
+      <div>
+        <strong style="color:#f8fafc;">🔗 Quick Share Links:</strong>
+        Share the main hub, or send a direct module link to specific staff groups on Telegram.
+      </div>
+      <div class="copy-btns">
+        <button class="copy-btn" onclick="copyUrl('', this)">📋 Copy Hub Link</button>
+        <button class="copy-btn" onclick="copyUrl('staff.html', this)">📱 Copy Staff Link</button>
+        <button class="copy-btn" onclick="copyUrl('admin.html', this)">⚙️ Copy Admin Link</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Interactive Training Sandbox • All names, emails, device serials, and form codes are masked for privacy.
+  </footer>
+
+<script>
+function copyUrl(file, btn) {
+  const base = window.location.href.replace(/index\.html.*$/, '').replace(/\/?$/, '/');
+  const url = base + file;
+  navigator.clipboard.writeText(url).then(() => {
+    const old = btn.innerText;
+    btn.innerText = '✅ Copied!';
+    setTimeout(() => btn.innerText = old, 1800);
+  });
+}
+</script>
+</body>
+</html>

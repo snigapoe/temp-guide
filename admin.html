@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ColdGuard / Digicoder — Admin Console & 2-Person Monthly Report Sign-Off Simulator</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --emerald: #059669;
+    --rose: #e11d48;
+    --amber: #d97706;
+    --purple: #7c3aed;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+  button, input, select, textarea { font-family: inherit; }
+  button { cursor: pointer; }
+
+  /* Top Simulator Control & Role Bar */
+  .sim-header {
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.22);
+  }
+  .sim-header-inner {
+    max-width: 1380px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #10b981);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .role-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.08);
+    padding: 5px 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .role-btn {
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    transition: all 0.15s;
+  }
+  .role-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .role-btn.active {
+    background: #2563eb;
+    color: #fff;
+    border-color: #60a5fa;
+    box-shadow: 0 2px 8px rgba(37,99,235,0.4);
+  }
+
+  /* Mission Strip */
+  .mission-strip {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 9px 20px;
+  }
+  .mission-inner {
+    max-width: 1380px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .m-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    transition: all 0.14s;
+  }
+  .m-pill:hover { border-color: #2563eb; background: #eff6ff; color: #1e40af; }
+  .m-pill.done { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+
+  /* Portal Top Navbar (Replica of Admin / Dashboard Navbar) */
+  .app-nav {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+  }
+  .app-nav-inner {
+    max-width: 1380px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .view-switch-btns { display: flex; gap: 8px; }
+  .view-btn {
+    padding: 8px 15px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+  }
+  .view-btn.active {
+    background: #0f172a;
+    color: #fff;
+    border-color: #0f172a;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1380px;
+    margin: 14px auto 0;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .coach-bar {
+    background: linear-gradient(90deg, #eff6ff, #f8fafc);
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #2563eb;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: #1e3a8a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .toast {
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toast.show { display: flex; }
+  .toast.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .toast.err { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
+
+  /* Admin Tabs */
+  .admin-tabs {
+    display: flex;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    gap: 6px;
+  }
+  .admin-tab {
+    padding: 10px 15px;
+    font-size: 12px;
+    font-weight: 800;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    background: transparent;
+    color: #64748b;
+    white-space: nowrap;
+  }
+  .admin-tab:hover { color: #0f172a; }
+  .admin-tab.active {
+    background: #fff;
+    color: #2563eb;
+    border-color: var(--border);
+    box-shadow: 0 -2px 6px rgba(0,0,0,0.02);
+  }
+
+  /* Cards & Forms */
+  .panel {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .sub-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 900px) {
+    .grid-4, .grid-5 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .grid-2, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+  }
+
+  .lbl { display: block; font-size: 11px; font-weight: 800; color: #475569; margin-bottom: 4px; }
+  .inp {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    background: #fff;
+    color: #0f172a;
+  }
+  .inp:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
+  .inp:disabled { background: #f1f5f9; color: #94a3b8; }
+
+  .btn {
+    padding: 8px 15px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.14s;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn-dark { background: #0f172a; color: #fff; }
+  .btn-dark:hover:not(:disabled) { background: #1e293b; }
+  .btn-emerald { background: #059669; color: #fff; }
+  .btn-emerald:hover:not(:disabled) { background: #047857; }
+  .btn-rose { background: #e11d48; color: #fff; }
+  .btn-outline { background: #fff; border-color: #cbd5e1; color: #475569; }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Tables */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    background: #f8fafc;
+    color: #64748b;
+    font-weight: 800;
+    text-align: left;
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .data-table tr:hover td { background: #f8fafc; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .badge-green { background: #d1fae5; color: #065f46; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+  .badge-rose { background: #ffe4e6; color: #9f1239; }
+  .badge-purple { background: #ede9fe; color: #5b21b6; }
+  .badge-slate { background: #f1f5f9; color: #475569; }
+
+  /* Officer card inside Subunit Form */
+  .officer-slot {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+  }
+
+  /* Report Sign-Off & Print Preview */
+  .moh-sheet {
+    background: #fff;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .signoff-card {
+    background: #fff;
+    border: 2px solid #cbd5e1;
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Floating Telegram Approval Widget (for Backup Preparer / Backup Verifier 1-tap primary approval!) */
+  .tg-popup {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 350px;
+    max-width: calc(100vw - 32px);
+    background: #1e293b;
+    border-radius: 22px;
+    padding: 8px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.38);
+    z-index: 90;
+    display: none;
+    border: 2px solid #3b82f6;
+    animation: slideUp 0.25s ease-out;
+  }
+  .tg-popup.open { display: block; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .tg-popup-inner {
+    background: #d4e3c8;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .tg-popup-head {
+    background: #fff;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .tg-popup-body { padding: 12px; }
+  .tg-popup-msg {
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .tg-popup-btns {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .tg-popup-btn {
+    flex: 1;
+    padding: 8px 6px;
+    border-radius: 9px;
+    border: none;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(58, 90, 61, 0.88);
+  }
+  .tg-popup-btn:hover { background: rgba(40, 68, 43, 0.98); }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 22px;
+    padding: 22px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP ROLE SWITCHER & SIMULATOR HEADER -->
+<header class="sim-header">
+  <div class="sim-header-inner">
+    <div class="brand-wrap">
+      <div class="brand-badge">⚙️</div>
+      <div>
+        <div style="font-weight:800;font-size:14px;">ColdGuard / Digicoder — Admin Setup &amp; 2-Person Report Sign-Off Simulator</div>
+        <div style="font-size:11px;color:#94a3b8;">Switch roles anytime below • Demo Password for Sign-Off: <strong style="color:#fcd34d;font-family:monospace;">pass123</strong></div>
+      </div>
+    </div>
+
+    <div class="role-switcher">
+      <span style="font-size:10.5px;font-weight:800;color:#94a3b8;text-transform:uppercase;margin-right:4px;">Active Role:</span>
+      <button class="role-btn active" id="role_admin" onclick="switchRole('u_admin')">🛠️ Facility Admin</button>
+      <button class="role-btn" id="role_p1" onclick="switchRole('u_siti')">👤 Primary Preparer (P1 - S***)</button>
+      <button class="role-btn" id="role_p2" onclick="switchRole('u_nurul')">🧑‍⚕️ Backup Preparer (P2 - N***)</button>
+      <button class="role-btn" id="role_v1" onclick="switchRole('u_lim')">👑 Primary Verifier / Head (V1 - L***)</button>
+      <button class="role-btn" id="role_v2" onclick="switchRole('u_faiz')">🛡️ Backup Verifier (V2 - F***)</button>
+    </div>
+  </div>
+</header>
+
+<!-- GUIDED TRAINING MISSIONS -->
+<div class="mission-strip">
+  <div class="mission-inner">
+    <span style="font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;">🎯 Guided Tasks:</span>
+    <button class="m-pill" id="ms_subunit" onclick="jumpToMission('subunit')">1. Create Subunit &amp; Assign Officers</button>
+    <button class="m-pill" id="ms_room" onclick="jumpToMission('room')">2. Register Room / Dual-Sensor Fridge</button>
+    <button class="m-pill" id="ms_staff" onclick="jumpToMission('staff')">3. Add Staff &amp; Get Telegram QR PIN</button>
+    <button class="m-pill" id="ms_profile" onclick="jumpToMission('profile')">4. Edit Target Limits &amp; Governance</button>
+    <button class="m-pill" id="ms_prepare" onclick="jumpToMission('prepare')">5. Sign Off Report as Preparer</button>
+    <button class="m-pill" id="ms_verify" onclick="jumpToMission('verify')">6. Verify &amp; Lock Report as Head</button>
+  </div>
+</div>
+
+<!-- PORTAL NAVBAR -->
+<nav class="app-nav">
+  <div class="app-nav-inner">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:32px;height:32px;border-radius:9px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;">🌡️</div>
+      <div>
+        <div style="font-size:13.5px;font-weight:800;color:#0f172a;" id="portalHeaderName">Facility H*** (Demo) — Admin Console</div>
+        <div style="font-size:11px;color:#64748b;" id="activeUserBanner">Logged in as: ad***@f***.gov.my (ADMIN)</div>
+      </div>
+    </div>
+
+    <div class="view-switch-btns">
+      <button class="view-btn active" id="viewBtnAdmin" onclick="switchMainView('admin')">⚙️ Admin Console (/admin)</button>
+      <button class="view-btn" id="viewBtnSignoff" onclick="switchMainView('signoff')">📊 Monthly Report &amp; Sign-Off (/dashboard)</button>
+      <a href="staff.html" class="view-btn" style="text-decoration:none;">📱 Staff Recording Guide</a>
+      <a href="index.html" class="view-btn" style="text-decoration:none;">🏠 Home</a>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN WORKSPACE -->
+<div class="container">
+  <div class="coach-bar">
+    <div id="coachMsg">
+      <strong>👋 Welcome to the Admin &amp; Sign-Off Simulator!</strong> Use the <strong>⚙️ Admin Console</strong> tabs below to create Departmental Subunits, register Monitored Locations (including Dual-Sensor IN/OUT chillers), manage Staff &amp; Telegram QR PINs, or click <strong>📊 Monthly Report &amp; Sign-Off</strong> to practice 2-Person Regulatory Endorsement!
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox">
+    <span id="toastText"></span>
+    <button onclick="hideToast()" style="border:none;background:none;font-weight:900;color:inherit;">✕</button>
+  </div>
+
+  <!-- VIEW A: ADMIN CONSOLE -->
+  <div id="adminViewSection">
+    <div class="admin-tabs">
+      <button class="admin-tab active" id="tab_subunits" onclick="setAdminTab('subunits')">🏢 Disciplines &amp; Subunits (<span id="cntSubunits">2</span>)</button>
+      <button class="admin-tab" id="tab_rooms" onclick="setAdminTab('rooms')">📍 Monitored Locations (<span id="cntRooms">3</span>)</button>
+      <button class="admin-tab" id="tab_users" onclick="setAdminTab('users')">👥 Staff Accounts &amp; PINs (<span id="cntUsers">6</span>)</button>
+      <button class="admin-tab" id="tab_profiles" onclick="setAdminTab('profiles')">📐 Target Limits &amp; Scales (<span id="cntProfiles">4</span>)</button>
+      <button class="admin-tab" id="tab_ai" onclick="setAdminTab('ai')">🤖 AI Vision Engine &amp; Keys</button>
+      <button class="admin-tab" id="tab_approvals" onclick="setAdminTab('approvals')">📄 Approvals &amp; CSV Audit (<span id="cntPending">1</span>)</button>
+    </div>
+
+    <div id="adminTabContent" style="margin-top:-1px;"></div>
+  </div>
+
+  <!-- VIEW B: MONTHLY REPORT & 2-PERSON SIGN-OFF -->
+  <div id="signoffViewSection" style="display:none;flex-direction:column;gap:16px;">
+    <!-- Filter & Print Preview Bar -->
+    <div class="panel" style="padding:14px 18px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+        <span style="font-size:12px;font-weight:800;color:#475569;">📍 Inspect Location Report:</span>
+        <select id="soRoomSelect" class="inp" style="width:auto;font-weight:800;" onchange="selectSignoffRoom(this.value)"></select>
+        <span class="badge badge-slate" style="font-size:11px;padding:6px 10px;">December 2026</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button class="btn btn-outline" onclick="toggleBackPagePreview()" id="backPageBtn">📄 Toggle Duplex Back Page (Incident Sheet)</button>
+        <button class="btn btn-outline" onclick="resetCurrentRoomSignoff()">🔓 Unlock / Reset Sign-Off (Practice)</button>
+      </div>
+    </div>
+
+    <!-- Dynamic Chart + Duplex Back Page + 2-Person Signoff Banner -->
+    <div id="signoffDynamicArea" style="display:flex;flex-direction:column;gap:16px;"></div>
+  </div>
+</div>
+
+<!-- FLOATING TELEGRAM APPROVAL WIDGET (Appears when Backup Preparer or Backup Verifier signs!) -->
+<div class="tg-popup" id="tgApprovalPopup">
+  <div class="tg-popup-inner">
+    <div class="tg-popup-head">
+      <span>📱 Telegram Notification (<span id="tgPopupRecipient">Primary Officer</span>)</span>
+      <button onclick="document.getElementById('tgApprovalPopup').classList.remove('open')" style="border:none;background:none;font-weight:800;color:#64748b;">✕</button>
+    </div>
+    <div class="tg-popup-body">
+      <div class="tg-popup-msg" id="tgPopupMessage"></div>
+      <div class="tg-popup-btns" id="tgPopupButtons"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AUTHORIZE SUBUNITS FOR STAFF -->
+<div class="modal-bg" id="subAssignModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+      <div>
+        <h3 style="font-size:14px;font-weight:800;">Authorize Subunits</h3>
+        <div style="font-size:11.5px;color:#64748b;" id="saUserEmail"></div>
+      </div>
+      <button onclick="closeM('subAssignModal')" style="border:none;background:none;font-weight:800;color:#64748b;">✕</button>
+    </div>
+    <div id="saCurrentList" style="display:flex;flex-direction:column;gap:6px;"></div>
+    <form onsubmit="handleAddUserSubunit(event)" class="sub-box" style="background:#eff6ff;border-color:#bfdbfe;">
+      <div style="font-size:12px;font-weight:800;color:#1e3a8a;">+ Authorize New Subunit:</div>
+      <div class="grid-2">
+        <div>
+          <label class="lbl">Select Subunit:</label>
+          <select id="saSubunitSelect" class="inp"></select>
+        </div>
+        <div>
+          <label class="lbl">Role in Subunit:</label>
+          <select id="saRoleSelect" class="inp">
+            <option value="staff">Duty Staff (Recorder)</option>
+            <option value="head">Subunit Head (Verifier)</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">+ Add Assignment</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: TELEGRAM PAIRING QR & PIN -->
+<div class="modal-bg" id="qrPinModal">
+  <div class="modal-box" style="text-align:center;max-width:390px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+      <div style="text-align:left;">
+        <h3 style="font-size:14px;font-weight:800;">Pair Telegram Account</h3>
+        <div style="font-size:11px;color:#64748b;" id="qrEmailText"></div>
+      </div>
+      <button onclick="closeM('qrPinModal')" style="border:none;background:none;font-weight:800;color:#64748b;">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+      <div id="qrSvgBox" style="padding:12px;border:2px solid #e2e8f0;border-radius:16px;background:#fff;"></div>
+      <div style="font-size:11px;color:#64748b;">Scan with phone camera or Telegram to connect (Expires in 5 minutes)</div>
+    </div>
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;">
+      <div style="text-align:left;">
+        <span style="font-size:10px;font-weight:800;color:#1d4ed8;text-transform:uppercase;display:block;">Telegram Pairing PIN</span>
+        <span style="font-size:22px;font-weight:900;font-family:monospace;color:#1e3a8a;letter-spacing:0.1em;" id="qrPinCode"></span>
+      </div>
+      <button class="btn btn-outline" onclick="showToast('PIN copied to clipboard!', 'ok')">Copy PIN</button>
+    </div>
+    <div style="font-size:11px;font-family:monospace;color:#475569;background:#f8fafc;padding:7px;border-radius:8px;border:1px solid #e2e8f0;" id="qrDeepLink"></div>
+  </div>
+</div>
+
+<!-- MODAL: PERMANENT DELETE CONFIRMATION ("confirm delete") -->
+<div class="modal-bg" id="deleteConfirmModal">
+  <div class="modal-box" style="border-color:#fecdd3;">
+    <h3 style="font-size:14px;font-weight:800;color:#0f172a;">Confirm Permanent Deletion</h3>
+    <p style="font-size:12px;color:#475569;" id="delTargetDesc"></p>
+    <div style="background:#fff1f2;border:1px solid #fecdd3;padding:10px;border-radius:10px;font-size:12px;color:#9f1239;">
+      To proceed, type <strong style="font-family:monospace;background:#fff;padding:2px 6px;border-radius:4px;border:1px solid #fda4af;">confirm delete</strong> below:
+    </div>
+    <input type="text" id="delConfirmInput" class="inp" placeholder="Type 'confirm delete' here" style="font-family:monospace;" oninput="updateDelBtnState()" />
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-outline" onclick="closeM('deleteConfirmModal')">Cancel</button>
+      <button class="btn btn-rose" id="delExecBtn" disabled onclick="executeDelete()">Permanently Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SECURITY 2-PERSON SIGN-OFF VERIFICATION -->
+<div class="modal-bg" id="signoffAuthModal">
+  <form class="modal-box" onsubmit="executeSignoffSubmit(event)">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:18px;">🔐</span>
+        <h3 style="font-size:14px;font-weight:800;" id="soModalHeader">Security Sign-Off Verification</h3>
+      </div>
+      <button type="button" onclick="closeM('signoffAuthModal')" style="border:none;background:none;font-weight:800;color:#64748b;">✕</button>
+    </div>
+
+    <div id="soSignerIdentityBox" style="font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:10px;color:#334155;"></div>
+
+    <!-- Verifier Step 1: Full Name Confirmation (Exact replica of app/dashboard/page.tsx!) -->
+    <div id="soNameConfirmBox" style="display:none;background:#ecfdf5;border:1px solid #a7f3d0;padding:12px;border-radius:12px;flex-direction:column;gap:6px;">
+      <div style="font-size:11.5px;color:#064e3b;">
+        <strong>Step 1: Confirm your full name.</strong> Type your full name exactly as shown to unlock verification:
+        <strong id="soExpectedNameText" style="text-decoration:underline;cursor:pointer;" onclick="autofillExpectedName()" title="Click to auto-type"></strong>
+      </div>
+      <input type="text" id="soConfirmNameInput" class="inp" placeholder="Type your exact full name..." oninput="checkVerifierNameMatch()" autocomplete="off" />
+      <div id="soNameMatchFeedback" style="font-size:10.5px;font-weight:800;"></div>
+    </div>
+
+    <div>
+      <label class="lbl">Account Password (Demo: <span style="font-family:monospace;color:#2563eb;">pass123</span>):</label>
+      <input type="password" id="soPasswordInput" class="inp" placeholder="Enter pass123" value="pass123" required style="font-family:monospace;" />
+    </div>
+
+    <div>
+      <label class="lbl">Audit Remarks (Optional):</label>
+      <input type="text" id="soNotesInput" class="inp" placeholder="e.g. All shifts reviewed and compliant with storage standards" />
+    </div>
+
+    <div id="soModalErr" style="display:none;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;padding:9px 11px;border-radius:10px;font-size:12px;font-weight:700;"></div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+      <button type="button" class="btn btn-outline" onclick="closeM('signoffAuthModal')">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="soSubmitBtn">Authenticate &amp; Sign</button>
+    </div>
+  </form>
+</div>
+
+<!-- MODAL: BACKFILL SLOT ON REPORT CHART -->
+<div class="modal-bg" id="reportBackfillModal">
+  <form class="modal-box" onsubmit="submitReportBackfill(event)">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">
+      <h3 style="font-size:14px;font-weight:800;" id="rbfHeader">Backfill Shift Slot</h3>
+      <button type="button" onclick="closeM('reportBackfillModal')" style="border:none;background:none;font-weight:800;color:#64748b;">✕</button>
+    </div>
+    <div class="grid-3">
+      <div><label class="lbl">Current (°C):</label><input type="number" step="0.1" id="rbfCur" value="21.5" class="inp" required /></div>
+      <div><label class="lbl">Max (°C):</label><input type="number" step="0.1" id="rbfMax" value="23.6" class="inp" required /></div>
+      <div><label class="lbl">Min (°C):</label><input type="number" step="0.1" id="rbfMin" value="20.6" class="inp" required /></div>
+    </div>
+    <div>
+      <label class="lbl">Audit Remarks / Reason:</label>
+      <input type="text" id="rbfRemarks" value="Manual backfill from physical logbook" class="inp" required />
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" class="btn btn-outline" onclick="closeM('reportBackfillModal')">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Entry</button>
+    </div>
+  </form>
+</div>
+
+<script>
+
+// Privacy Masking Helpers (auto-masks full names, emails, IC/NRIC, and phone numbers)
+function maskNamePrivacy(val) {
+  if (!val) return '—';
+  let s = String(val).trim();
+  // Mask NRIC / IC patterns like 900101-07-1234 or 12 digits
+  s = s.replace(/\b\d{6}-?\d{2}-?\d{4}\b/g, '******-**-****');
+  // Mask phone numbers
+  s = s.replace(/\b01\d-?\d{7,8}\b/g, '01*-*******');
+  if (s.includes('@')) return maskEmailPrivacy(s);
+  if (s.includes('*')) return s;
+  const parts = s.split(/\s+/);
+  return parts.map(w => {
+    if (/^(binti|bin|a\/l|a\/p|dr\.?)$/i.test(w)) return w[0] + '***';
+    if (w.length <= 2) return w[0] + '*';
+    return w.slice(0, 2) + '***';
+  }).join(' ');
+}
+function maskEmailPrivacy(val) {
+  if (!val) return '—';
+  const s = String(val).trim();
+  if (!s.includes('@')) return maskNamePrivacy(s);
+  const [local, dom] = s.split('@');
+  if (local.includes('*') && dom.includes('*')) return s;
+  const mLocal = local.length <= 2 ? local[0] + '***' : local.slice(0, 2) + '***';
+  const dParts = dom.split('.');
+  const mDom = (dParts[0].slice(0, 2) + '***') + (dParts.length > 1 ? '.' + dParts.slice(1).join('.') : '');
+  return mLocal + '@' + mDom;
+}
+
+const DB = {
+  facilityName: 'Facility H*** (Demo)',
+  facilityFormCode: 'FAC/FRM/0**',
+  requireRectApproval: true,
+  enableRandomAudit: true,
+  activeUserId: 'u_admin',
+  mainView: 'admin', // 'admin' | 'signoff'
+  adminTab: 'subunits',
+  editingSubunitId: null,
+  editingProfileId: null,
+  selectedSignoffRoomId: 'rm_tcm',
+  showBackPage: false,
+  signoffAction: 'prepare',
+  pendingDelete: null,
+  pendingAssignUserId: null,
+  pendingBackfillSlot: null,
+
+  users: [
+    { id: 'u_admin', name: 'Admin A*** S***', title: 'Facility Administrator', email: 'ad***@f***.gov.my', role: 'admin', is_active: true, telegram_linked: true, is_shared: false },
+    { id: 'u_siti', name: 'Officer S*** A*** (P1)', title: 'Duty Officer (Grade U**)', email: 's.***@f***.gov.my', role: 'staff', is_active: true, telegram_linked: true, is_shared: false },
+    { id: 'u_nurul', name: 'Officer N*** H*** (P2)', title: 'Duty Officer (Grade U**)', email: 'n.***@f***.gov.my', role: 'staff', is_active: true, telegram_linked: true, is_shared: false },
+    { id: 'u_lim', name: 'Head L*** W*** (V1)', title: 'Unit Head / Verifier (Grade U**)', email: 'l.***@f***.gov.my', role: 'discipline_admin', is_active: true, telegram_linked: true, is_shared: false },
+    { id: 'u_faiz', name: 'Officer F*** R*** (V2)', title: 'Verifier Officer (Grade U**)', email: 'f.***@f***.gov.my', role: 'staff', is_active: true, telegram_linked: true, is_shared: false },
+    { id: 'u_guest', name: 'TCM Counter Tablet (Shared)', title: 'Shared Duty Account', email: 'sh***@f***.gov.my', role: 'staff', is_active: true, telegram_linked: true, is_shared: true }
+  ],
+
+  subunits: [
+    {
+      id: 'sub_tcm',
+      discipline: 'Pharmacy',
+      name: 'Traditional & Complementary Medicine',
+      code: 'TCM',
+      form_code: 'FAC/TCM/FRM/0** REV 01',
+      p1_id: 'u_siti',
+      p2_id: 'u_nurul',
+      v1_id: 'u_lim',
+      v2_id: 'u_faiz',
+      is_active: true
+    },
+    {
+      id: 'sub_opd',
+      discipline: 'Pharmacy',
+      name: 'Outpatient Pharmacy',
+      code: 'OPD',
+      form_code: 'FAC/OPD/FRM/0** REV 02',
+      p1_id: 'u_nurul',
+      p2_id: 'u_siti',
+      v1_id: 'u_lim',
+      v2_id: 'u_faiz',
+      is_active: true
+    }
+  ],
+
+  userSubunits: [
+    { user_id: 'u_siti', subunit_id: 'sub_tcm', role_in_subunit: 'staff' },
+    { user_id: 'u_nurul', subunit_id: 'sub_tcm', role_in_subunit: 'staff' },
+    { user_id: 'u_lim', subunit_id: 'sub_tcm', role_in_subunit: 'head' },
+    { user_id: 'u_guest', subunit_id: 'sub_tcm', role_in_subunit: 'staff' },
+    { user_id: 'u_siti', subunit_id: 'sub_opd', role_in_subunit: 'staff' },
+    { user_id: 'u_lim', subunit_id: 'sub_opd', role_in_subunit: 'head' }
+  ],
+
+  profiles: [
+    { id: 'prof_crt', name: 'Controlled Room Temp (15°C–25°C)', min_temp: 15, max_temp: 25, graph_min_temp: 15, graph_max_temp: 30, track_humidity: true, min_humidity: 40, max_humidity: 70, is_active: true },
+    { id: 'prof_fridge', name: 'Vaccine Cold-Chain Fridge (2°C–8°C)', min_temp: 2, max_temp: 8, graph_min_temp: 0, graph_max_temp: 12, track_humidity: false, min_humidity: null, max_humidity: null, is_active: true },
+    { id: 'prof_freezer', name: 'Pharmaceutical Freezer (-25°C to -15°C)', min_temp: -25, max_temp: -15, graph_min_temp: -30, graph_max_temp: -10, track_humidity: false, min_humidity: null, max_humidity: null, is_active: true },
+    { id: 'prof_ambient', name: 'General Store Ambient (15°C–30°C)', min_temp: 15, max_temp: 30, graph_min_temp: 10, graph_max_temp: 35, track_humidity: true, min_humidity: 40, max_humidity: 75, is_active: false }
+  ],
+
+  rooms: [
+    { id: 'rm_tcm', subunit_id: 'sub_tcm', name: 'TCM Dispensary Room', serial_number: 'FAC/UNIT/DT/0**', correction_factor: -0.6, sensor_channel: 'DEFAULT', sensor_position: 'AUTO', profile_id: 'prof_crt', is_active: true },
+    { id: 'rm_opd_out', subunit_id: 'sub_opd', name: 'OPD Vaccine Chiller #1', serial_number: 'FAC/UNIT/DT/0**', correction_factor: -0.2, sensor_channel: 'OUT', sensor_position: 'BOTTOM', profile_id: 'prof_fridge', is_active: true },
+    { id: 'rm_opd_in', subunit_id: 'sub_opd', name: 'OPD Ambient Room', serial_number: 'FAC/UNIT/DT/0**', correction_factor: 0.0, sensor_channel: 'IN', sensor_position: 'TOP', profile_id: 'prof_crt', is_active: true }
+  ],
+
+  keysPool: [
+    { id: 1, label: 'PHARMACY PRIMARY KEY', masked: 'AIza...8f9Q' },
+    { id: 2, label: 'TCM BACKUP KEY', masked: 'AIza...3k2M' }
+  ],
+  selectedModel: 'gemini-2.5-flash',
+  availableModels: ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'],
+
+  pendingLogs: [
+    { id: 'pl_1', room_name: 'TCM Dispensary Room', subunit_name: 'Traditional & Complementary Medicine', shift: 'Dec 4 (AM)', old_temp: '21.2°C (Max 24.9 / Min 20.6)', new_temp: '21.2°C (Max 23.8 / Min 20.6)', staff: 'Staff A*** (Rec)', reason: 'Glare on max digit during first photo scan' }
+  ],
+
+  // Monthly Signoffs keyed by room_id
+  signoffs: {},
+
+  // Seeded monthly logs for rm_tcm (Days 1..15) including 1 excursion with explanation so Duplex Back Page looks complete!
+  reportLogs: {
+    rm_tcm: [
+      { day: 1, shift: 'am', cur: 21.2, max: 23.8, min: 20.6, hCur: 61, hMax: 63, hMin: 56, staff: 'Officer S*** A***', remarks: '' },
+      { day: 1, shift: 'pm', cur: 21.6, max: 24.0, min: 20.8, hCur: 62, hMax: 64, hMin: 57, staff: 'Staff A*** (Rec)', remarks: '' },
+      { day: 2, shift: 'am', cur: 21.3, max: 23.5, min: 20.4, hCur: 60, hMax: 62, hMin: 55, staff: 'Officer S*** A***', remarks: '' },
+      { day: 2, shift: 'pm', cur: 21.7, max: 23.9, min: 20.7, hCur: 61, hMax: 63, hMin: 56, staff: 'Officer N*** H***', remarks: '' },
+      { day: 3, shift: 'am', cur: 24.8, max: 26.4, min: 21.2, hCur: 66, hMax: 69, hMin: 59, staff: 'Officer S*** A***', remarks: 'Scheduled A/C filter cleaning (20 mins); temperature returned to 21.5°C' },
+      { day: 3, shift: 'pm', cur: 21.5, max: 23.7, min: 20.6, hCur: 60, hMax: 63, hMin: 56, staff: 'Officer N*** H***', remarks: '' },
+      { day: 4, shift: 'am', cur: 21.2, max: 23.8, min: 20.6, hCur: 61, hMax: 63, hMin: 56, staff: 'Staff A*** (Rec)', remarks: '' },
+      { day: 4, shift: 'pm', cur: 21.4, max: 23.6, min: 20.5, hCur: 59, hMax: 62, hMin: 55, staff: 'Officer S*** A***', remarks: '' },
+      { day: 7, shift: 'am', cur: 21.1, max: 23.4, min: 20.3, hCur: 58, hMax: 61, hMin: 54, staff: 'Officer S*** A***', remarks: '' },
+      { day: 7, shift: 'pm', cur: 21.5, max: 23.8, min: 20.6, hCur: 60, hMax: 63, hMin: 56, staff: 'Officer N*** H***', remarks: '' },
+      { day: 8, shift: 'am', cur: 21.3, max: 23.7, min: 20.5, hCur: 60, hMax: 62, hMin: 56, staff: 'Staff A*** (Rec)', remarks: '' }
+    ]
+  }
+};
+
+function currentUser() {
+  return DB.users.find(u => u.id === DB.activeUserId) || DB.users[0];
+}
+function findUser(id) {
+  return DB.users.find(u => u.id === id) || null;
+}
+function findSubunit(id) {
+  return DB.subunits.find(s => s.id === id) || null;
+}
+function findProfile(id) {
+  return DB.profiles.find(p => p.id === id) || null;
+}
+
+function showToast(msg, type) {
+  const box = document.getElementById('toastBox');
+  box.className = 'toast show ' + (type === 'err' ? 'err' : 'ok');
+  document.getElementById('toastText').innerText = (type === 'err' ? '⚠️ ' : '✅ ') + msg;
+}
+function hideToast() { document.getElementById('toastBox').classList.remove('show'); }
+function setCoach(html) { document.getElementById('coachMsg').innerHTML = html; }
+function completeMission(key) {
+  const el = document.getElementById('ms_' + key);
+  if (el && !el.classList.contains('done')) {
+    el.classList.add('done');
+    if (!el.innerText.startsWith('✅')) el.innerText = '✅ ' + el.innerText;
+  }
+}
+
+function openM(id) { document.getElementById(id).classList.add('open'); }
+function closeM(id) { document.getElementById(id).classList.remove('open'); }
+
+// ROLE & VIEW SWITCHING
+function switchRole(userId) {
+  DB.activeUserId = userId;
+  const mapBtn = { u_admin: 'role_admin', u_siti: 'role_p1', u_nurul: 'role_p2', u_lim: 'role_v1', u_faiz: 'role_v2' };
+  Object.values(mapBtn).forEach(bId => document.getElementById(bId).classList.remove('active'));
+  if (mapBtn[userId]) document.getElementById(mapBtn[userId]).classList.add('active');
+
+  const u = currentUser();
+  document.getElementById('activeUserBanner').innerText = `Logged in as: ${u.name} (${u.email}) — [${u.role.toUpperCase()}]`;
+
+  // If user switches to Preparer or Verifier, automatically take them to Monthly Report & Sign-Off view so they see their exact sign-off buttons!
+  if (userId !== 'u_admin' && DB.mainView === 'admin') {
+    switchMainView('signoff');
+    showToast(`Switched role to ${u.name} (${u.title}). Showing Monthly Report Sign-Off view!`, 'ok');
+  } else {
+    renderAll();
+  }
+}
+
+function switchMainView(view) {
+  DB.mainView = view;
+  document.getElementById('viewBtnAdmin').classList.toggle('active', view === 'admin');
+  document.getElementById('viewBtnSignoff').classList.toggle('active', view === 'signoff');
+  document.getElementById('adminViewSection').style.display = view === 'admin' ? 'block' : 'none';
+  document.getElementById('signoffViewSection').style.display = view === 'signoff' ? 'flex' : 'none';
+  document.getElementById('portalHeaderName').innerText = view === 'admin'
+    ? `${DB.facilityName} — Admin Console`
+    : `${DB.facilityName} — Monthly Surveillance & 2-Person Sign-Off`;
+  renderAll();
+}
+
+function setAdminTab(tab) {
+  DB.adminTab = tab;
+  ['subunits', 'rooms', 'users', 'profiles', 'ai', 'approvals'].forEach(t => {
+    document.getElementById('tab_' + t).classList.toggle('active', t === tab);
+  });
+  renderAdminTab();
+}
+
+function jumpToMission(m) {
+  if (m === 'subunit') {
+    switchRole('u_admin'); switchMainView('admin'); setAdminTab('subunits');
+    setCoach('<strong>Task 1 (Create Subunit &amp; Assign Officers):</strong> Fill in the <strong>+ Create Departmental Subunit</strong> form below (e.g. Discipline: <em>Pathology</em>, Name: <em>Blood Bank</em>) and pick Primary/Backup Preparers &amp; Verifiers. Notice the system prevents assigning the same person to two officer roles!');
+  } else if (m === 'room') {
+    switchRole('u_admin'); switchMainView('admin'); setAdminTab('rooms');
+    setCoach('<strong>Task 2 (Register Monitored Location / Dual-Sensor):</strong> Select a Subunit, enter Unit/Fridge Name, Thermometer Serial Number, Temp Correction Factor (e.g. <code>-0.4</code>), Sensor Channel (try <strong>Probe OUT - Fridge</strong> to reveal the LCD Screen Position selector!), and click <strong>+ Register Location</strong>.');
+  } else if (m === 'staff') {
+    switchRole('u_admin'); switchMainView('admin'); setAdminTab('users');
+    setCoach('<strong>Task 3 (Add Staff, Authorize Subunits &amp; Get QR PIN):</strong> Create a new staff account below, then click <strong>Subunits</strong> on any row to authorize departments or click <strong>Get QR PIN</strong> to issue a 6-digit Telegram pairing code!');
+  } else if (m === 'profile') {
+    switchRole('u_admin'); switchMainView('admin'); setAdminTab('profiles');
+    setCoach('<strong>Task 4 (Target Limits &amp; Graph Scales):</strong> Click <strong>Edit Scales &amp; Limits</strong> on any Storage Profile card to customize Min/Max Temperature, Humidity tracking, and Chart Y-Axis scales.');
+  } else if (m === 'prepare') {
+    switchMainView('signoff');
+    switchRole('u_siti');
+    setCoach('<strong>Task 5 (Preparer Sign-Off):</strong> You are now logged in as <strong>Officer S*** A*** (Primary Preparer)</strong> — or click <strong>🧑‍⚕️ Backup Preparer (P2 - N***)</strong> at the top to experience the Backup Telegram Approval flow! Scroll to the Sign-Off card and click <strong>Submit Report as Preparer</strong> (Password: <code>pass123</code>).');
+  } else if (m === 'verify') {
+    switchMainView('signoff');
+    switchRole('u_lim');
+    setCoach('<strong>Task 6 (Verifier Sign-Off &amp; Lock):</strong> You are logged in as <strong>Head L*** W*** (V1) (Primary Verifier / Head)</strong>. Once the report is Prepared, click <strong>Verify &amp; Sign Report as Head</strong> — confirm your exact full name, enter <code>pass123</code>, and watch the report permanently lock!');
+  }
+}
+
+function updateCounts() {
+  document.getElementById('cntSubunits').innerText = DB.subunits.length;
+  document.getElementById('cntRooms').innerText = DB.rooms.length;
+  document.getElementById('cntUsers').innerText = DB.users.length;
+  document.getElementById('cntProfiles').innerText = DB.profiles.filter(p => p.is_active).length + ' Active / ' + DB.profiles.length;
+  document.getElementById('cntPending').innerText = DB.pendingLogs.length;
+}
+
+// =========================================================================
+// ADMIN CONSOLE TABS RENDERER
+// =========================================================================
+function renderOfficerSelectHtml(idAttr, label, colorHex, selectedVal, excludedIds) {
+  const opts = DB.users
+    .filter(u => !u.is_shared && u.is_active && (u.id === selectedVal || !excludedIds.includes(u.id)))
+    .map(u => `<option value="${u.id}" ${u.id === selectedVal ? 'selected' : ''}>${u.name} — ${u.title}</option>`)
+    .join('');
+  return `
+    <div class="officer-slot">
+      <span class="lbl" style="color:${colorHex};">${label}</span>
+      <select id="${idAttr}" class="inp" onchange="refreshSubunitOfficerDropdowns()">
+        <option value="">— None —</option>
+        ${opts}
+      </select>
+    </div>
+  `;
+}
+
+// Temp state for subunit form officer dropdowns so mutual exclusion updates live!
+let subFormOfficers = { p1: 'u_siti', p2: 'u_nurul', v1: 'u_lim', v2: 'u_faiz' };
+
+function refreshSubunitOfficerDropdowns() {
+  subFormOfficers.p1 = document.getElementById('sf_p1')?.value || '';
+  subFormOfficers.p2 = document.getElementById('sf_p2')?.value || '';
+  subFormOfficers.v1 = document.getElementById('sf_v1')?.value || '';
+  subFormOfficers.v2 = document.getElementById('sf_v2')?.value || '';
+  const container = document.getElementById('sf_officers_grid');
+  if (!container) return;
+  container.innerHTML =
+    renderOfficerSelectHtml('sf_p1', '👤 Primary Preparer', '#1e3a8a', subFormOfficers.p1, [subFormOfficers.p2, subFormOfficers.v1, subFormOfficers.v2]) +
+    renderOfficerSelectHtml('sf_p2', '👤 Backup Preparer', '#475569', subFormOfficers.p2, [subFormOfficers.p1, subFormOfficers.v1, subFormOfficers.v2]) +
+    renderOfficerSelectHtml('sf_v1', '👑 Primary Verifier (Head)', '#065f46', subFormOfficers.v1, [subFormOfficers.p1, subFormOfficers.p2, subFormOfficers.v2]) +
+    renderOfficerSelectHtml('sf_v2', '👑 Backup Verifier', '#475569', subFormOfficers.v2, [subFormOfficers.p1, subFormOfficers.p2, subFormOfficers.v1]);
+}
+
+function renderAdminTab() {
+  updateCounts();
+  const box = document.getElementById('adminTabContent');
+  const u = currentUser();
+
+  if (u.role === 'staff') {
+    box.innerHTML = `
+      <div class="panel" style="border-color:#fde68a;background:#fffbeb;">
+        <h3 style="font-size:14px;font-weight:800;color:#92400e;">🔒 Staff Role Notice</h3>
+        <p style="font-size:12.5px;color:#78350f;">In production, Duty Staff accounts only access the <strong>Surveillance Dashboard &amp; Monthly Sign-Off</strong> (if designated as Preparer/Verifier) and cannot modify hospital Admin Console settings.</p>
+        <div>
+          <button class="btn btn-primary" onclick="switchRole('u_admin')">🛠️ Switch Back to Facility Admin</button>
+          <button class="btn btn-outline" onclick="switchMainView('signoff')">📊 Go to Monthly Report Sign-Off</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // TAB 1: SUBUNITS
+  if (DB.adminTab === 'subunits') {
+    const editingSub = DB.editingSubunitId ? findSubunit(DB.editingSubunitId) : null;
+    if (editingSub) {
+      subFormOfficers = { p1: editingSub.p1_id || '', p2: editingSub.p2_id || '', v1: editingSub.v1_id || '', v2: editingSub.v2_id || '' };
+    }
+
+    box.innerHTML = `
+      <div class="panel">
+        <div>
+          <h3 style="font-size:15px;font-weight:800;">Hospital Disciplines &amp; Departmental Subunits</h3>
+          <p style="font-size:12px;color:#64748b;margin-top:2px;">Configure clinical departments, ISO document format codes, governance policies, and designate authorized Preparers (PIC) and Verifiers (Department Heads). Every room in a subunit automatically inherits these 4 officers.</p>
+        </div>
+
+        <!-- Clinical Governance Master Controls -->
+        <div class="sub-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;flex-wrap:wrap;gap:6px;">
+            <div>
+              <strong style="font-size:13px;">Clinical Governance &amp; Quality Auditing</strong>
+              <div style="font-size:11px;color:#64748b;">Configure staff manual override approvals and blind random quality spot-checks.</div>
+            </div>
+            <span class="badge badge-blue">SLA: 72-Hour Auto-Approval</span>
+          </div>
+          <div class="grid-2">
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <strong style="font-size:12px;display:block;">Require Head Approval for Rectifications</strong>
+                <span style="font-size:11px;color:#64748b;">Staff manual overrides notify the subunit head via Telegram with photo and auto-approve after 72h.</span>
+              </div>
+              <button class="btn ${DB.requireRectApproval ? 'btn-emerald' : 'btn-outline'}" onclick="toggleGovernance('rect')">
+                ${DB.requireRectApproval ? 'Enabled' : 'Disabled'}
+              </button>
+            </div>
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <strong style="font-size:12px;display:block;">Random Blind Quality Spot-Checks</strong>
+                <span style="font-size:11px;color:#64748b;">Silently routes a random 5% sample of unaltered AI scans to the subunit head for audit review.</span>
+              </div>
+              <button class="btn ${DB.enableRandomAudit ? 'btn-emerald' : 'btn-outline'}" onclick="toggleGovernance('spot')">
+                ${DB.enableRandomAudit ? 'Enabled (5%)' : 'Disabled'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Facility Fallback Form Code -->
+        <div class="sub-box" style="flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+          <div>
+            <strong style="font-size:12px;display:block;">Facility Default Form Code (Fallback):</strong>
+            <span style="font-size:11px;color:#64748b;">Used on printed CARTA SUHU charts if a specific subunit does not define its own ISO reference code.</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="facCodeInput" value="${DB.facilityFormCode}" class="inp" style="width:190px;font-family:monospace;font-weight:700;" />
+            <button class="btn btn-dark" onclick="saveFacCode()">Save Code</button>
+          </div>
+        </div>
+
+        <!-- Create / Edit Subunit Form -->
+        <form onsubmit="submitSubunitForm(event)" class="sub-box" style="${editingSub ? 'background:#eff6ff;border-color:#93c5fd;' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:12.5px;color:${editingSub ? '#1e3a8a' : '#0f172a'};">
+              ${editingSub ? `✏️ Edit Subunit: ${editingSub.name}` : '+ Create Departmental Subunit:'}
+            </strong>
+            ${editingSub ? `<button type="button" class="btn btn-outline" style="padding:4px 10px;" onclick="cancelSubunitEdit()">Cancel Edit</button>` : ''}
+          </div>
+          <div class="grid-4">
+            <div>
+              <label class="lbl">Discipline / Category:</label>
+              <input type="text" id="sf_disc" class="inp" placeholder="e.g. Pharmacy / Pathology" value="${editingSub ? editingSub.discipline : 'Pharmacy'}" required />
+            </div>
+            <div>
+              <label class="lbl">Subunit Name:</label>
+              <input type="text" id="sf_name" class="inp" placeholder="e.g. Inpatient Satellite Pharmacy" value="${editingSub ? editingSub.name : ''}" required />
+            </div>
+            <div>
+              <label class="lbl">Short Code:</label>
+              <input type="text" id="sf_code" class="inp" placeholder="e.g. IPD" style="font-family:monospace;text-transform:uppercase;" value="${editingSub ? (editingSub.code || '') : ''}" />
+            </div>
+            <div>
+              <label class="lbl">ISO Document Form Code:</label>
+              <input type="text" id="sf_form" class="inp" placeholder="e.g. FAC/IPD/FRM/0** REV 01" style="font-family:monospace;" value="${editingSub ? (editingSub.form_code || '') : ''}" />
+            </div>
+          </div>
+
+          <div style="font-size:11px;color:#475569;font-weight:700;padding-top:4px;">Designated Sign-Off Officers (Rule: 1 Person = Maximum 1 Officer Slot):</div>
+          <div class="grid-4" id="sf_officers_grid"></div>
+
+          <div>
+            <button type="submit" class="btn btn-primary">${editingSub ? 'Save Subunit Changes' : '+ Add Subunit'}</button>
+          </div>
+        </form>
+
+        <!-- Subunits Table -->
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Discipline</th>
+                <th>Subunit Name</th>
+                <th>Code</th>
+                <th>Document Form Code</th>
+                <th>Assigned Preparer (PIC)</th>
+                <th>Assigned Verifier (Head)</th>
+                <th>Units</th>
+                <th>Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${DB.subunits.map(s => {
+                const p1 = findUser(s.p1_id), p2 = findUser(s.p2_id), v1 = findUser(s.v1_id), v2 = findUser(s.v2_id);
+                const rmCount = DB.rooms.filter(r => r.subunit_id === s.id).length;
+                return `
+                  <tr style="${s.is_active ? '' : 'opacity:0.55;'}">
+                    <td style="font-weight:800;color:#1e3a8a;">${s.discipline}</td>
+                    <td style="font-weight:800;">${s.name}</td>
+                    <td style="font-family:monospace;color:#64748b;">${s.code || '—'}</td>
+                    <td style="font-family:monospace;font-weight:700;color:#1d4ed8;">${s.form_code || '<em style="color:#94a3b8;font-weight:400;">Facility Default</em>'}</td>
+                    <td>
+                      ${p1 ? `<strong>${p1.name}</strong><div style="font-size:10.5px;color:#64748b;">${p1.title}</div>` : '<em style="color:#94a3b8;">Unassigned</em>'}
+                      ${p2 ? `<div style="font-size:10.5px;color:#475569;">Backup: ${p2.name}</div>` : ''}
+                    </td>
+                    <td>
+                      ${v1 ? `<strong style="color:#065f46;">${v1.name}</strong><div style="font-size:10.5px;color:#64748b;">${v1.title}</div>` : '<em style="color:#94a3b8;">Unassigned</em>'}
+                      ${v2 ? `<div style="font-size:10.5px;color:#475569;">Backup: ${v2.name}</div>` : ''}
+                    </td>
+                    <td><span class="badge badge-slate">${rmCount} Rooms</span></td>
+                    <td><span class="badge ${s.is_active ? 'badge-green' : 'badge-rose'}">${s.is_active ? 'Active' : 'Disabled'}</span></td>
+                    <td style="text-align:right;white-space:nowrap;">
+                      <button class="btn btn-outline" style="padding:4px 8px;font-size:11px;" onclick="startEditSubunit('${s.id}')">Edit</button>
+                      <button class="btn btn-outline" style="padding:4px 8px;font-size:11px;color:#d97706;" onclick="toggleSubunitActive('${s.id}')">${s.is_active ? 'Disable' : 'Enable'}</button>
+                      <button class="btn btn-outline" style="padding:4px 8px;font-size:11px;color:#e11d48;" onclick="promptDelete('subunit', '${s.id}', 'Subunit ${s.name}')">Delete</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    refreshSubunitOfficerDropdowns();
+    return;
+  }
+
+  // TAB 2: MONITORED LOCATIONS (ROOMS & DUAL-SENSOR ROUTING)
+  if (DB.adminTab === 'rooms') {
+    const activeProfs = DB.profiles.filter(p => p.is_active);
+    box.innerHTML = `
+      <div class="panel">
+        <div>
+          <h3 style="font-size:15px;font-weight:800;">Monitored Locations &amp; Dual-Sensor Routing</h3>
+          <p style="font-size:12px;color:#64748b;margin-top:2px;">For dual-channel thermometers (IN/OUT), register two entries sharing the same Serial Number: one for <strong>OUT (Fridge Probe)</strong> and one for <strong>IN (Ambient Room)</strong>. Preparer &amp; Verifier are inherited automatically from the selected Subunit.</p>
+        </div>
+
+        <form onsubmit="submitAddRoom(event)" class="sub-box">
+          <strong style="font-size:12.5px;">+ Register New Monitored Location:</strong>
+          <div class="grid-3">
+            <div>
+              <label class="lbl">Subunit (Inherits Preparer &amp; Verifier):</label>
+              <select id="rf_sub" class="inp" required>
+                ${DB.subunits.map(s => `<option value="${s.id}">[${s.discipline}] ${s.name} (${s.code || '—'})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="lbl">Unit / Fridge / Room Name:</label>
+              <input type="text" id="rf_name" class="inp" placeholder="e.g. Inpatient Cold-Chain Chiller #2" required />
+            </div>
+            <div>
+              <label class="lbl">Thermometer Serial Number (S/N):</label>
+              <input type="text" id="rf_sn" class="inp" placeholder="e.g. FAC/UNIT/DT/0**" style="font-family:monospace;" />
+            </div>
+            <div>
+              <label class="lbl">Temp Correction Factor (°C):</label>
+              <input type="number" step="0.1" id="rf_cf" class="inp" placeholder="e.g. -0.4 (Leave 0 if none)" value="0" style="font-family:monospace;" />
+            </div>
+            <div>
+              <label class="lbl">Sensor Channel &amp; LCD Position:</label>
+              <div style="display:flex;gap:6px;">
+                <select id="rf_ch" class="inp" onchange="document.getElementById('rf_pos').style.display = this.value === 'DEFAULT' ? 'none' : 'block'">
+                  <option value="DEFAULT">Single Display (Standard)</option>
+                  <option value="OUT">Probe (OUT - Fridge)</option>
+                  <option value="IN">Ambient (IN - Room)</option>
+                </select>
+                <select id="rf_pos" class="inp" style="display:none;width:135px;background:#eff6ff;border-color:#93c5fd;font-weight:800;color:#1e3a8a;">
+                  <option value="AUTO">Pos: Auto</option>
+                  <option value="TOP">Pos: Top</option>
+                  <option value="BOTTOM">Pos: Bottom</option>
+                  <option value="LEFT">Pos: Left</option>
+                  <option value="RIGHT">Pos: Right</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="lbl">Storage Profile (Target Limits):</label>
+              <select id="rf_prof" class="inp" required>
+                ${activeProfs.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">+ Register Location</button>
+          </div>
+        </form>
+
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Subunit / Discipline</th>
+                <th>Room / Storage Name</th>
+                <th>Device S/N &amp; Calibration CF</th>
+                <th>Sensor Channel</th>
+                <th>Storage Profile</th>
+                <th>Inherited Sign-Off Officers</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${DB.rooms.map(r => {
+                const sub = findSubunit(r.subunit_id);
+                const prof = findProfile(r.profile_id);
+                const p1 = sub ? findUser(sub.p1_id) : null;
+                const v1 = sub ? findUser(sub.v1_id) : null;
+                const posTag = (r.sensor_channel !== 'DEFAULT' && r.sensor_position && r.sensor_position !== 'AUTO') ? ` (${r.sensor_position})` : '';
+                return `
+                  <tr>
+                    <td>
+                      <strong style="color:#1e3a8a;display:block;">${sub ? sub.name : 'Unassigned'}</strong>
+                      <span style="font-size:10.5px;color:#64748b;">${sub ? sub.discipline : 'General'}</span>
+                    </td>
+                    <td style="font-weight:800;">${r.name}</td>
+                    <td style="font-family:monospace;">
+                      <div>${r.serial_number || '—'}</div>
+                      <span style="font-size:10.5px;font-weight:800;color:#1d4ed8;">CF: ${r.correction_factor > 0 ? '+' + r.correction_factor : r.correction_factor}°C</span>
+                    </td>
+                    <td><span class="badge ${r.sensor_channel === 'DEFAULT' ? 'badge-slate' : 'badge-blue'}">${r.sensor_channel}${posTag}</span></td>
+                    <td>${prof ? prof.name : 'Standard'}</td>
+                    <td style="font-size:11px;">
+                      <div>👤 Prep: <strong>${p1 ? p1.name : '—'}</strong></div>
+                      <div>👑 Ver: <strong style="color:#065f46;">${v1 ? v1.name : '—'}</strong></div>
+                    </td>
+                    <td style="text-align:right;white-space:nowrap;">
+                      <button class="btn btn-outline" style="padding:4px 9px;font-size:11px;color:#2563eb;" onclick="inspectRoomReport('${r.id}')">📊 Open Chart</button>
+                      <button class="btn btn-outline" style="padding:4px 9px;font-size:11px;color:#e11d48;" onclick="promptDelete('room', '${r.id}', '${r.name}')">Delete</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // TAB 3: STAFF ACCOUNTS & TELEGRAM PAIRING PINS
+  if (DB.adminTab === 'users') {
+    box.innerHTML = `
+      <div class="panel">
+        <div>
+          <h3 style="font-size:15px;font-weight:800;">Staff Accounts, Subunit Authorizations &amp; Telegram Pairing PINs</h3>
+          <p style="font-size:12px;color:#64748b;margin-top:2px;">Create verified clinical staff accounts with grades/titles (displayed on official MOH forms), assign subunit permissions, and generate 6-digit Telegram QR pairing PINs.</p>
+        </div>
+
+        <form onsubmit="submitAddStaff(event)" class="sub-box">
+          <strong style="font-size:12.5px;">+ Create New Staff Account:</strong>
+          <div class="grid-5">
+            <div><label class="lbl">Staff Email:</label><input type="email" id="uf_email" class="inp" placeholder="st***@f***.gov.my" required /></div>
+            <div><label class="lbl">Full Name (For Forms):</label><input type="text" id="uf_name" class="inp" placeholder="e.g. Staff A*** (Rec)" required /></div>
+            <div><label class="lbl">Clinical Title / Grade:</label><input type="text" id="uf_title" class="inp" placeholder="e.g. Officer Grade U**" required /></div>
+            <div><label class="lbl">Initial Password:</label><input type="password" id="uf_pass" class="inp" value="pass123" required /></div>
+            <div>
+              <label class="lbl">System Role:</label>
+              <select id="uf_role" class="inp">
+                <option value="staff">Duty Staff (Recorder)</option>
+                <option value="discipline_admin">Discipline Head</option>
+                <option value="admin">Facility Admin</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <label style="font-size:11.5px;font-weight:700;color:#334155;display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="uf_shared" />
+              Shared / Counter Guest Account (prompts staff to type their recorder name on every Telegram photo upload)
+            </label>
+            <button type="submit" class="btn btn-dark">+ Create Staff Account</button>
+          </div>
+        </form>
+
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Staff Identity</th>
+                <th>Clinical Title / Grade</th>
+                <th>Role</th>
+                <th>Authorized Subunits</th>
+                <th>Telegram Pairing</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${DB.users.map(st => {
+                const assigns = DB.userSubunits.filter(a => a.user_id === st.id);
+                return `
+                  <tr>
+                    <td>
+                      <strong style="display:block;">${st.name} ${st.is_shared ? '<span class="badge badge-amber">Shared</span>' : ''}</strong>
+                      <span style="font-family:monospace;font-size:11px;color:#64748b;">${st.email}</span>
+                    </td>
+                    <td>${st.title}</td>
+                    <td><span class="badge badge-slate">${st.role}</span></td>
+                    <td>
+                      ${assigns.length ? assigns.map(a => {
+                        const sb = findSubunit(a.subunit_id);
+                        return `<span class="badge ${a.role_in_subunit === 'head' ? 'badge-green' : 'badge-blue'}" style="margin-right:4px;">${sb ? sb.code || sb.name : '?'} (${a.role_in_subunit})</span>`;
+                      }).join('') : '<span style="font-size:11px;color:#94a3b8;">None</span>'}
+                    </td>
+                    <td>
+                      ${st.telegram_linked ? '<span class="badge badge-blue">Linked</span>' : '<span class="badge badge-amber">Unlinked</span>'}
+                    </td>
+                    <td style="text-align:right;white-space:nowrap;">
+                      <button class="btn btn-outline" style="padding:4px 8px;font-size:11px;color:#059669;border-color:#a7f3d0;" onclick="openSubAssignModal('${st.id}')">Subunits</button>
+                      <button class="btn btn-dark" style="padding:4px 9px;font-size:11px;" onclick="openQrPinModal('${st.id}')">${st.telegram_linked ? 'Re-link QR PIN' : 'Get QR PIN'}</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // TAB 4: STORAGE PROFILES & TARGET LIMITS
+  if (DB.adminTab === 'profiles') {
+    box.innerHTML = `
+      <div class="panel">
+        <div>
+          <h3 style="font-size:15px;font-weight:800;">Storage Profiles, Target Limits &amp; Chart Y-Axis Scales</h3>
+          <p style="font-size:12px;color:#64748b;margin-top:2px;">Activate storage categories used by your facility and configure target temperature/humidity excursion limits and SVG graph Y-axis bounds.</p>
+        </div>
+        <div class="grid-2">
+          ${DB.profiles.map(p => {
+            if (DB.editingProfileId === p.id) {
+              return `
+                <form onsubmit="saveProfileCard(event, '${p.id}')" class="sub-box" style="background:#eff6ff;border:2px solid #3b82f6;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="font-size:13px;color:#1e3a8a;">Editing: ${p.name}</strong>
+                    <button type="button" onclick="DB.editingProfileId=null;renderAdminTab();" style="border:none;background:none;font-weight:800;color:#64748b;">✕</button>
+                  </div>
+                  <div class="grid-2">
+                    <div><label class="lbl">Target Min Temp (°C):</label><input type="number" step="0.1" id="pf_minT" value="${p.min_temp}" class="inp" required /></div>
+                    <div><label class="lbl">Target Max Temp (°C):</label><input type="number" step="0.1" id="pf_maxT" value="${p.max_temp}" class="inp" required /></div>
+                    <div><label class="lbl">Chart Bottom Y (°C):</label><input type="number" step="0.1" id="pf_gMinT" value="${p.graph_min_temp}" class="inp" required /></div>
+                    <div><label class="lbl">Chart Top Y (°C):</label><input type="number" step="0.1" id="pf_gMaxT" value="${p.graph_max_temp}" class="inp" required /></div>
+                  </div>
+                  <label style="font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="pf_trackH" ${p.track_humidity ? 'checked' : ''} onchange="document.getElementById('pf_humBox').style.display=this.checked?'grid':'none'" />
+                    Track Relative Humidity (RH %)
+                  </label>
+                  <div class="grid-2" id="pf_humBox" style="display:${p.track_humidity ? 'grid' : 'none'};">
+                    <div><label class="lbl">Target Min RH (%):</label><input type="number" id="pf_minH" value="${p.min_humidity ?? 40}" class="inp" /></div>
+                    <div><label class="lbl">Target Max RH (%):</label><input type="number" id="pf_maxH" value="${p.max_humidity ?? 70}" class="inp" /></div>
+                  </div>
+                  <div style="display:flex;gap:8px;">
+                    <button type="submit" class="btn btn-primary">Save Profile</button>
+                    <button type="button" class="btn btn-outline" onclick="DB.editingProfileId=null;renderAdminTab();">Cancel</button>
+                  </div>
+                </form>
+              `;
+            }
+            return `
+              <div class="sub-box" style="background:#fff;${p.is_active ? '' : 'opacity:0.6;border-style:dashed;'}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                  <div>
+                    <strong style="font-size:13.5px;">${p.name}</strong>
+                    <div style="font-size:10.5px;color:#64748b;text-transform:uppercase;font-weight:700;">${p.track_humidity ? 'Room + Humidity Profile' : 'Cold-Chain Temp Only'}</div>
+                  </div>
+                  <button class="btn ${p.is_active ? 'btn-emerald' : 'btn-outline'}" style="padding:4px 9px;font-size:10.5px;" onclick="toggleProfileActive('${p.id}')">
+                    ${p.is_active ? 'Active' : 'Inactive'}
+                  </button>
+                </div>
+                <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font-size:12px;display:flex;flex-direction:column;gap:5px;">
+                  <div style="display:flex;justify-content:space-between;"><span>Target Temp Range:</span><strong style="color:#047857;font-family:monospace;">${p.min_temp}°C to ${p.max_temp}°C</strong></div>
+                  <div style="display:flex;justify-content:space-between;"><span>Chart Y-Axis Scale:</span><span style="font-family:monospace;">${p.graph_min_temp}°C to ${p.graph_max_temp}°C</span></div>
+                  <div style="display:flex;justify-content:space-between;"><span>Humidity Target:</span><strong>${p.track_humidity ? `${p.min_humidity}% – ${p.max_humidity}% RH` : 'Temp Only'}</strong></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <button class="btn btn-outline" style="font-size:11.5px;color:#2563eb;" onclick="DB.editingProfileId='${p.id}';renderAdminTab();">Edit Scales &amp; Limits</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // TAB 5: AI VISION ENGINE & KEY POOL
+  if (DB.adminTab === 'ai') {
+    const cap = DB.keysPool.length * 1500;
+    const fallbacks = DB.availableModels.filter(m => m !== DB.selectedModel).slice(0, 3);
+    box.innerHTML = `
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid #f1f5f9;padding-bottom:10px;">
+          <div>
+            <h3 style="font-size:15px;font-weight:800;">Unlimited Free Gemini Key Pool &amp; Vision Model Failover</h3>
+            <p style="font-size:12px;color:#64748b;">Each Gemini API key adds +1,500 free vision scans/day with automatic multi-key rotation and 3-tier model failover.</p>
+          </div>
+          <span class="badge badge-green" style="font-size:11.5px;padding:6px 11px;font-family:monospace;">Pool Capacity: ${cap.toLocaleString()} Calls/Day (${DB.keysPool.length} Keys)</span>
+        </div>
+
+        <div class="grid-3">
+          ${DB.keysPool.map(k => `
+            <div class="sub-box" style="flex-direction:row;justify-content:space-between;align-items:center;padding:12px;">
+              <div>
+                <span style="font-size:10px;font-weight:800;color:#1d4ed8;display:block;">${k.label}</span>
+                <strong style="font-family:monospace;font-size:13px;">${k.masked}</strong>
+              </div>
+              <button class="btn btn-outline" style="padding:4px 8px;font-size:11px;color:#e11d48;" onclick="removeApiKey(${k.id})">Remove</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <form onsubmit="addApiKey(event)" class="sub-box">
+          <strong style="font-size:12px;">+ Add Gemini API Key to Facility Pool:</strong>
+          <div class="grid-3">
+            <input type="text" id="kf_label" class="inp" placeholder="Key Identifier (e.g. OPD Chiller Key)" required />
+            <input type="text" id="kf_key" class="inp" placeholder="AIzaSy..." style="font-family:monospace;" required />
+            <button type="submit" class="btn btn-dark">+ Add to Pool</button>
+          </div>
+        </form>
+
+        <div class="sub-box" style="background:#fff;">
+          <strong style="font-size:12.5px;">Select Primary Vision Model (Auto-Builds 3-Step Failover Sequence):</strong>
+          <div class="grid-4">
+            ${DB.availableModels.map(m => `
+              <div onclick="DB.selectedModel='${m}';showToast('Primary model updated to ${m}', 'ok');renderAdminTab();" style="cursor:pointer;padding:11px;border-radius:11px;border:2px solid ${DB.selectedModel === m ? '#2563eb' : '#e2e8f0'};background:${DB.selectedModel === m ? '#eff6ff' : '#f8fafc'};display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-family:monospace;font-size:11.5px;font-weight:800;">${m}</span>
+                ${DB.selectedModel === m ? '<span class="badge badge-blue">PRIMARY</span>' : ''}
+              </div>
+            `).join('')}
+          </div>
+          <div style="font-size:11.5px;font-family:monospace;background:#f8fafc;padding:10px;border-radius:10px;border:1px solid #e2e8f0;">
+            <strong>Active Failover Chain:</strong> 1. ${DB.selectedModel} (Primary) ➔ ${fallbacks.map((f, i) => `${i + 2}. ${f}`).join(' ➔ ')}
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // TAB 6: PENDING RESUBMISSION APPROVALS & CSV EXPORT
+  if (DB.adminTab === 'approvals') {
+    box.innerHTML = `
+      <div class="panel">
+        <div>
+          <h3 style="font-size:15px;font-weight:800;">Pending Shift Resubmission Approvals (2nd-Entry Governance)</h3>
+          <p style="font-size:12px;color:#64748b;">When staff submit a 2nd correction entry for an already-logged shift, the original reading stays active until a Subunit Head or Facility Admin approves the replacement.</p>
+        </div>
+
+        ${DB.pendingLogs.length === 0 ? `
+          <div class="sub-box" style="text-align:center;color:#059669;font-weight:800;">✅ All shift resubmissions have been reviewed!</div>
+        ` : DB.pendingLogs.map(pl => `
+          <div class="sub-box" style="background:#fffbeb;border-color:#fde68a;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+            <div style="display:flex;flex-direction:column;gap:3px;font-size:12px;">
+              <strong>📍 ${pl.room_name} (${pl.subunit_name}) — ${pl.shift}</strong>
+              <span>👤 Submitted by: <strong>${pl.staff}</strong> • Reason: <em>"${pl.reason}"</em></span>
+              <span style="font-family:monospace;font-size:11.5px;">Original: ${pl.old_temp} ➔ Replacement: <strong style="color:#1d4ed8;">${pl.new_temp}</strong></span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-emerald" onclick="decidePending('${pl.id}', true)">✅ Approve &amp; Supersede</button>
+              <button class="btn btn-rose" onclick="decidePending('${pl.id}', false)">❌ Reject</button>
+            </div>
+          </div>
+        `).join('')}
+
+        <div style="border-top:1px solid #e2e8f0;padding-top:14px;">
+          <h3 style="font-size:14px;font-weight:800;">Export Clinical Audit Records (CSV)</h3>
+          <p style="font-size:12px;color:#64748b;margin-top:2px;margin-bottom:10px;">Download comprehensive logs with Malaysia Time (UTC+8) timestamps, Current/Max/Min triplets, compliance status, recorder identity, and corrective remarks.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-dark" onclick="downloadSampleCsv(7)">⬇️ Download Past 7 Days CSV</button>
+            <button class="btn btn-primary" onclick="downloadSampleCsv(30)">⬇️ Download Past 30 Days CSV</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// ADMIN ACTIONS
+function toggleGovernance(which) {
+  if (which === 'rect') DB.requireRectApproval = !DB.requireRectApproval;
+  else DB.enableRandomAudit = !DB.enableRandomAudit;
+  completeMission('profile');
+  showToast('Clinical governance policy updated.', 'ok');
+  renderAdminTab();
+}
+
+function saveFacCode() {
+  DB.facilityFormCode = document.getElementById('facCodeInput').value.trim() || 'FAC/FRM/0**';
+  showToast('Facility fallback form code updated to ' + DB.facilityFormCode, 'ok');
+  renderAdminTab();
+}
+
+function submitSubunitForm(e) {
+  e.preventDefault();
+  const disc = document.getElementById('sf_disc').value.trim();
+  const name = document.getElementById('sf_name').value.trim();
+  const code = document.getElementById('sf_code').value.trim().toUpperCase();
+  const form_code = document.getElementById('sf_form').value.trim();
+  const p1_id = document.getElementById('sf_p1').value || null;
+  const p2_id = document.getElementById('sf_p2').value || null;
+  const v1_id = document.getElementById('sf_v1').value || null;
+  const v2_id = document.getElementById('sf_v2').value || null;
+
+  const picked = [p1_id, p2_id, v1_id, v2_id].filter(Boolean);
+  if (new Set(picked).size !== picked.length) {
+    showToast('The same person cannot hold more than one officer role.', 'err');
+    return;
+  }
+
+  if (DB.editingSubunitId) {
+    const s = findSubunit(DB.editingSubunitId);
+    Object.assign(s, { discipline: disc, name, code, form_code, p1_id, p2_id, v1_id, v2_id });
+    DB.editingSubunitId = null;
+    showToast(`Subunit "${name}" updated!`, 'ok');
+  } else {
+    DB.subunits.push({
+      id: 'sub_' + Date.now(),
+      discipline: disc, name, code, form_code, p1_id, p2_id, v1_id, v2_id, is_active: true
+    });
+    showToast(`Departmental subunit "${name}" created with designated sign-off officers!`, 'ok');
+  }
+  completeMission('subunit');
+  renderAdminTab();
+}
+
+function startEditSubunit(id) {
+  DB.editingSubunitId = id;
+  renderAdminTab();
+}
+function cancelSubunitEdit() {
+  DB.editingSubunitId = null;
+  renderAdminTab();
+}
+function toggleSubunitActive(id) {
+  const s = findSubunit(id);
+  if (s) s.is_active = !s.is_active;
+  renderAdminTab();
+}
+
+function submitAddRoom(e) {
+  e.preventDefault();
+  const subunit_id = document.getElementById('rf_sub').value;
+  const name = document.getElementById('rf_name').value.trim();
+  const serial_number = document.getElementById('rf_sn').value.trim();
+  const correction_factor = parseFloat(document.getElementById('rf_cf').value || '0');
+  const sensor_channel = document.getElementById('rf_ch').value;
+  const sensor_position = sensor_channel === 'DEFAULT' ? 'AUTO' : document.getElementById('rf_pos').value;
+  const profile_id = document.getElementById('rf_prof').value;
+
+  const newId = 'rm_' + Date.now();
+  DB.rooms.push({ id: newId, subunit_id, name, serial_number, correction_factor, sensor_channel, sensor_position, profile_id, is_active: true });
+  const prof = findProfile(profile_id);
+  const mid = Number(((prof.min_temp + prof.max_temp) / 2).toFixed(1));
+  DB.reportLogs[newId] = [
+    { day: 1, shift: 'am', cur: mid, max: Number((mid + 1.1).toFixed(1)), min: Number((mid - 0.8).toFixed(1)), hCur: prof.track_humidity ? 58 : null, hMax: prof.track_humidity ? 61 : null, hMin: prof.track_humidity ? 55 : null, staff: 'Officer S*** A***', remarks: '' },
+    { day: 1, shift: 'pm', cur: Number((mid + 0.3).toFixed(1)), max: Number((mid + 1.4).toFixed(1)), min: Number((mid - 0.6).toFixed(1)), hCur: prof.track_humidity ? 60 : null, hMax: prof.track_humidity ? 63 : null, hMin: prof.track_humidity ? 56 : null, staff: 'Officer N*** H***', remarks: '' }
+  ];
+  completeMission('room');
+  showToast(`Monitored location "${name}" registered! Click "📊 Open Chart" to inspect its report.`, 'ok');
+  renderAdminTab();
+}
+
+function inspectRoomReport(roomId) {
+  DB.selectedSignoffRoomId = roomId;
+  switchMainView('signoff');
+}
+
+function submitAddStaff(e) {
+  e.preventDefault();
+  const email = maskEmailPrivacy(document.getElementById('uf_email').value.trim().toLowerCase());
+  const name = maskNamePrivacy(document.getElementById('uf_name').value.trim());
+  const title = document.getElementById('uf_title').value.trim();
+  const role = document.getElementById('uf_role').value;
+  const is_shared = document.getElementById('uf_shared').checked;
+
+  if (DB.users.some(u => u.email === email)) {
+    showToast('An account with this email already exists.', 'err');
+    return;
+  }
+  const newUid = 'u_' + Date.now();
+  DB.users.push({ id: newUid, name, title, email, role, is_active: true, telegram_linked: false, is_shared });
+  completeMission('staff');
+  showToast(`Staff account created for ${name} (${email})! Now click "Subunits" or "Get QR PIN".`, 'ok');
+  renderAdminTab();
+}
+
+function openSubAssignModal(userId) {
+  DB.pendingAssignUserId = userId;
+  const u = findUser(userId);
+  document.getElementById('saUserEmail').innerText = `${u.name} (${u.email})`;
+  document.getElementById('saSubunitSelect').innerHTML = DB.subunits.map(s => `<option value="${s.id}">[${s.discipline}] ${s.name}</option>`).join('');
+  renderSubAssignList();
+  openM('subAssignModal');
+}
+
+function renderSubAssignList() {
+  const list = DB.userSubunits.filter(a => a.user_id === DB.pendingAssignUserId);
+  const el = document.getElementById('saCurrentList');
+  if (!list.length) {
+    el.innerHTML = `<div style="font-size:12px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:10px;border-radius:10px;">No subunits assigned yet. Staff cannot record readings until authorized.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(a => {
+    const sb = findSubunit(a.subunit_id);
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:12px;">
+        <div>
+          <strong style="color:#1e3a8a;">[${sb?.discipline}] ${sb?.name}</strong>
+          <span class="badge ${a.role_in_subunit === 'head' ? 'badge-green' : 'badge-slate'}" style="margin-left:6px;">${a.role_in_subunit === 'head' ? 'Subunit Head' : 'Duty Staff'}</span>
+        </div>
+        <button class="btn btn-outline" style="padding:3px 8px;font-size:11px;color:#e11d48;" onclick="removeUserSubunit('${a.subunit_id}')">✕ Remove</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function handleAddUserSubunit(e) {
+  e.preventDefault();
+  const subId = document.getElementById('saSubunitSelect').value;
+  const roleInSub = document.getElementById('saRoleSelect').value;
+  const existing = DB.userSubunits.find(a => a.user_id === DB.pendingAssignUserId && a.subunit_id === subId);
+  if (existing) existing.role_in_subunit = roleInSub;
+  else DB.userSubunits.push({ user_id: DB.pendingAssignUserId, subunit_id: subId, role_in_subunit: roleInSub });
+  completeMission('staff');
+  renderSubAssignList();
+  renderAdminTab();
+}
+
+function removeUserSubunit(subId) {
+  DB.userSubunits = DB.userSubunits.filter(a => !(a.user_id === DB.pendingAssignUserId && a.subunit_id === subId));
+  renderSubAssignList();
+  renderAdminTab();
+}
+
+function openQrPinModal(userId) {
+  const u = findUser(userId);
+  const pin = String(Math.floor(100000 + Math.random() * 900000));
+  document.getElementById('qrEmailText').innerText = `${u.name} (${u.email})`;
+  document.getElementById('qrPinCode').innerText = pin;
+  document.getElementById('qrDeepLink').innerText = `https://t.me/AutoRecordTempBot?start=${pin}`;
+
+  // Generate crisp deterministic SVG QR pattern for visual realism
+  let cells = '';
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      const isCorner = (r < 4 && c < 4) || (r < 4 && c > 10) || (r > 10 && c < 4);
+      const bit = isCorner || ((r * 17 + c * 31 + Number(pin)) % 3 === 0);
+      if (bit) cells += `<rect x="${c * 9 + 6}" y="${r * 9 + 6}" width="7.5" height="7.5" rx="1.5" fill="#0f172a" />`;
+    }
+  }
+  document.getElementById('qrSvgBox').innerHTML = `<svg width="147" height="147" viewBox="0 0 147 147">${cells}</svg>`;
+  completeMission('staff');
+  openM('qrPinModal');
+}
+
+function toggleProfileActive(id) {
+  const p = findProfile(id);
+  if (p) p.is_active = !p.is_active;
+  completeMission('profile');
+  renderAdminTab();
+}
+
+function saveProfileCard(e, id) {
+  e.preventDefault();
+  const p = findProfile(id);
+  p.min_temp = parseFloat(document.getElementById('pf_minT').value);
+  p.max_temp = parseFloat(document.getElementById('pf_maxT').value);
+  p.graph_min_temp = parseFloat(document.getElementById('pf_gMinT').value);
+  p.graph_max_temp = parseFloat(document.getElementById('pf_gMaxT').value);
+  p.track_humidity = document.getElementById('pf_trackH').checked;
+  if (p.track_humidity) {
+    p.min_humidity = parseInt(document.getElementById('pf_minH').value, 10);
+    p.max_humidity = parseInt(document.getElementById('pf_maxH').value, 10);
+  }
+  DB.editingProfileId = null;
+  completeMission('profile');
+  showToast(`Storage profile "${p.name}" updated!`, 'ok');
+  renderAdminTab();
+}
+
+function addApiKey(e) {
+  e.preventDefault();
+  const label = document.getElementById('kf_label').value.trim().toUpperCase();
+  const raw = document.getElementById('kf_key').value.trim();
+  const masked = raw.length > 8 ? `${raw.slice(0, 4)}...${raw.slice(-4)}` : 'AIza...9x2P';
+  DB.keysPool.push({ id: Date.now(), label, masked });
+  showToast('New Gemini API key validated and added to pool (+1,500 calls/day).', 'ok');
+  renderAdminTab();
+}
+function removeApiKey(id) {
+  DB.keysPool = DB.keysPool.filter(k => k.id !== id);
+  renderAdminTab();
+}
+
+function decidePending(id, approve) {
+  DB.pendingLogs = DB.pendingLogs.filter(p => p.id !== id);
+  showToast(approve ? 'Resubmission approved! Previous shift entry marked superseded.' : 'Resubmission rejected. Original entry preserved.', 'ok');
+  renderAdminTab();
+}
+
+function downloadSampleCsv(days) {
+  const rows = [
+    ['Timestamp (MYT)', 'Location / Unit', 'Thermometer S/N', 'Allowed Temp (°C)', 'Current (°C)', 'Max (°C)', 'Min (°C)', 'Current RH (%)', 'Compliance', 'Recorder', 'Remarks'],
+    ...(DB.reportLogs.rm_tcm || []).map(l => [
+      `2026-12-${String(l.day).padStart(2,'0')} ${l.shift === 'am' ? '08:12:00' : '16:05:00'}`,
+      'TCM Dispensary Room', 'FAC/UNIT/DT/0**', '15 to 25', l.cur, l.max, l.min, l.hCur ?? 'N/A',
+      l.max > 25 ? 'EXCURSION' : 'NORMAL', l.staff, l.remarks || 'None (Normal In-Spec)'
+    ])
+  ];
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `coldguard_compliance_audit_${days}d_2026-12-08.csv`;
+  a.click();
+  showToast(`Exported ${days}-day clinical audit CSV!`, 'ok');
+}
+
+function promptDelete(type, id, label) {
+  DB.pendingDelete = { type, id, label };
+  document.getElementById('delTargetDesc').innerHTML = `You are about to permanently remove <strong>${label}</strong>.`;
+  document.getElementById('delConfirmInput').value = '';
+  updateDelBtnState();
+  openM('deleteConfirmModal');
+}
+function updateDelBtnState() {
+  const ok = document.getElementById('delConfirmInput').value.trim().toLowerCase() === 'confirm delete';
+  document.getElementById('delExecBtn').disabled = !ok;
+}
+function executeDelete() {
+  const d = DB.pendingDelete;
+  if (!d) return;
+  if (d.type === 'subunit') DB.subunits = DB.subunits.filter(s => s.id !== d.id);
+  if (d.type === 'room') DB.rooms = DB.rooms.filter(r => r.id !== d.id);
+  closeM('deleteConfirmModal');
+  showToast(`${d.label} removed.`, 'ok');
+  renderAdminTab();
+}
+
+// =========================================================================
+// VIEW B: MONTHLY REPORT & 2-PERSON SIGN-OFF SIMULATOR
+// =========================================================================
+function selectSignoffRoom(roomId) {
+  DB.selectedSignoffRoomId = roomId;
+  renderSignoffView();
+}
+
+function toggleBackPagePreview() {
+  DB.showBackPage = !DB.showBackPage;
+  document.getElementById('backPageBtn').innerText = DB.showBackPage
+    ? '📊 Hide Duplex Back Page'
+    : '📄 Toggle Duplex Back Page (Incident Sheet)';
+  renderSignoffView();
+}
+
+function resetCurrentRoomSignoff() {
+  delete DB.signoffs[DB.selectedSignoffRoomId];
+  document.getElementById('tgApprovalPopup').classList.remove('open');
+  showToast('Monthly sign-off state reset to Draft so you can practice Primary & Backup flows again!', 'ok');
+  renderSignoffView();
+}
+
+function getRoomSignoff(roomId) {
+  return DB.signoffs[roomId] || { status: 'draft' };
+}
+
+function renderSignoffView() {
+  const sel = document.getElementById('soRoomSelect');
+  sel.innerHTML = DB.rooms.map(r => {
+    const sb = findSubunit(r.subunit_id);
+    return `<option value="${r.id}" ${r.id === DB.selectedSignoffRoomId ? 'selected' : ''}>${r.name} (${sb ? sb.name : 'General'})</option>`;
+  }).join('');
+
+  if (!DB.rooms.some(r => r.id === DB.selectedSignoffRoomId) && DB.rooms.length) {
+    DB.selectedSignoffRoomId = DB.rooms[0].id;
+  }
+
+  const room = DB.rooms.find(r => r.id === DB.selectedSignoffRoomId);
+  const sub = room ? findSubunit(room.subunit_id) : null;
+  const prof = room ? findProfile(room.profile_id) : DB.profiles[0];
+  const logs = DB.reportLogs[room.id] || [];
+  const so = getRoomSignoff(room.id);
+  const me = currentUser();
+
+  const p1 = sub ? findUser(sub.p1_id) : null;
+  const p2 = sub ? findUser(sub.p2_id) : null;
+  const v1 = sub ? findUser(sub.v1_id) : null;
+  const v2 = sub ? findUser(sub.v2_id) : null;
+
+  const isP1 = p1 && p1.id === me.id;
+  const isP2 = p2 && p2.id === me.id && !isP1;
+  const isV1 = v1 && v1.id === me.id;
+  const isV2 = v2 && v2.id === me.id && !isV1;
+
+  const canPrepare = Boolean(isP1 || isP2);
+  const canVerify = Boolean(isV1 || isV2);
+  const isLocked = so.status === 'verified';
+
+  const formCode = (sub && sub.form_code) ? sub.form_code : DB.facilityFormCode;
+  const prepDisplay = so.prepared_by_name || (p1 ? p1.name : '................................................');
+  const prepTitleDisplay = so.prepared_by_title || (p1 ? p1.title : 'Pegawai Penyedia');
+  const verDisplay = so.verified_by_name || (v1 ? v1.name : '................................................');
+  const verTitleDisplay = so.verified_by_title || (v1 ? v1.title : 'Ketua Unit / Pengesah');
+
+  // Status badge styling
+  let statusBadgeHtml = '<span class="badge badge-amber" style="font-size:11px;padding:5px 10px;">Unsubmitted (Pending Preparation)</span>';
+  if (so.status === 'pending_primary_prepare') statusBadgeHtml = '<span class="badge badge-purple" style="font-size:11px;padding:5px 10px;">Signed by Backup — Awaiting Primary Preparer Telegram Approval</span>';
+  else if (so.status === 'submitted') statusBadgeHtml = '<span class="badge badge-blue" style="font-size:11px;padding:5px 10px;">Submitted — Awaiting Department Head Verification</span>';
+  else if (so.status === 'pending_primary_verify') statusBadgeHtml = '<span class="badge badge-purple" style="font-size:11px;padding:5px 10px;">Signed by Backup — Awaiting Primary Verifier Telegram Approval</span>';
+  else if (so.status === 'verified') statusBadgeHtml = '<span class="badge badge-green" style="font-size:11px;padding:5px 10px;">🔒 Audited, Verified &amp; Locked</span>';
+
+  // Action Buttons / Role Helper inside Signoff Card
+  let actionRowHtml = '';
+  if (isLocked) {
+    actionRowHtml = `
+      <div style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#064e3b;">
+        <span>🔒 <strong>Report Immutable &amp; Locked:</strong> Monthly surveillance verified by <strong>${so.verified_by_name}</strong>. Backfilling and edits are now blocked.</span>
+        <span style="font-family:monospace;font-weight:700;">${so.verified_at}</span>
+      </div>
+    `;
+  } else {
+    let btns = [];
+    if (canPrepare && so.status !== 'submitted' && so.status !== 'pending_primary_verify') {
+      btns.push(`<button class="btn btn-primary" onclick="openSignoffModal('prepare')">✍️ Submit Report as ${isP2 ? 'Backup ' : 'Primary '}Preparer (${me.name})</button>`);
+    }
+    if (canVerify && so.status === 'submitted') {
+      btns.push(`<button class="btn btn-emerald" onclick="openSignoffModal('verify')">👑 Verify &amp; Lock Report as ${isV2 ? 'Backup ' : 'Primary '}Verifier (${me.name})</button>`);
+    }
+
+    // Helpful Role Switch Shortcuts right inside the card so user understands who is authorized!
+    let roleHint = '';
+    if (so.status === 'draft') {
+      roleHint = `💡 Waiting for <strong>Preparer</strong> (${p1 ? p1.name : 'Unassigned'}${p2 ? ` or Backup: ${p2.name}` : ''}). ` +
+        (!canPrepare && p1 ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:11px;margin-left:6px;" onclick="switchRole('${p1.id}')">Switch to ${p1.name}</button>` : '') +
+        (!canPrepare && p2 ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:11px;margin-left:4px;" onclick="switchRole('${p2.id}')">Try Backup (${p2.name})</button>` : '');
+    } else if (so.status === 'pending_primary_prepare') {
+      roleHint = `⏳ Backup Preparer signed! Check the <strong>📱 Telegram Notification Popup</strong> (bottom-right) for Primary Preparer <strong>${p1?.name}</strong> to approve in 1 tap.`;
+    } else if (so.status === 'submitted') {
+      roleHint = `💡 Prepared by <strong>${so.prepared_by_name}</strong>! Now waiting for <strong>Verifier / Head</strong> (${v1 ? v1.name : 'Unassigned'}${v2 ? ` or Backup: ${v2.name}` : ''}). ` +
+        (!canVerify && v1 ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:11px;margin-left:6px;" onclick="switchRole('${v1.id}')">Switch to ${v1.name} (Head)</button>` : '') +
+        (!canVerify && v2 ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:11px;margin-left:4px;" onclick="switchRole('${v2.id}')">Try Backup (${v2.name})</button>` : '');
+    } else if (so.status === 'pending_primary_verify') {
+      roleHint = `⏳ Backup Verifier signed! Check the <strong>📱 Telegram Notification Popup</strong> (bottom-right) for Primary Verifier <strong>${v1?.name}</strong> to approve &amp; lock the report!`;
+    }
+
+    actionRowHtml = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #f1f5f9;padding-top:12px;">
+        <div style="font-size:12px;color:#475569;">${roleHint}</div>
+        <div style="display:flex;gap:8px;">${btns.join('')}</div>
+      </div>
+    `;
+  }
+
+  // Build Front Page SVG Chart (Days 1..15)
+  const svgChart = buildReportChartSvg(room, prof, logs, isLocked);
+
+  // Optional Duplex Back Page (CATATAN SUHU DI LUAR JULAT)
+  const incidents = logs.filter(l => l.remarks || l.max > prof.max_temp || l.min < prof.min_temp);
+  const backPageHtml = DB.showBackPage ? `
+    <div class="moh-sheet" style="border:2px solid #0f172a;">
+      <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:6px;">
+        <div>
+          <strong style="font-size:13px;letter-spacing:0.04em;">CATATAN SUHU DI LUAR JULAT (DUPLEX BACK PAGE)</strong>
+          <div style="font-size:11px;color:#475569;">${sub ? sub.name : ''} — ${room.name} (December 2026)</div>
+        </div>
+        <span style="font-family:monospace;font-weight:800;font-size:11px;">${formCode}</span>
+      </div>
+
+      <table class="data-table" style="border:1px solid #0f172a;font-size:11px;">
+        <thead>
+          <tr>
+            <th style="border:1px solid #0f172a;width:45px;">Bil</th>
+            <th style="border:1px solid #0f172a;width:140px;">Tarikh &amp; Syif</th>
+            <th style="border:1px solid #0f172a;">Perkara / Penjelasan Insiden &amp; Bacaan</th>
+            <th style="border:1px solid #0f172a;width:160px;">Nama Pegawai</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${incidents.length === 0 ? `
+            <tr><td style="border:1px solid #0f172a;">1</td><td style="border:1px solid #0f172a;">—</td><td style="border:1px solid #0f172a;">Tiada insiden suhu di luar julat bagi bulan ini.</td><td style="border:1px solid #0f172a;">—</td></tr>
+          ` : incidents.map((inc, idx) => `
+            <tr>
+              <td style="border:1px solid #0f172a;">${idx + 1}</td>
+              <td style="border:1px solid #0f172a;font-family:monospace;">Dec ${inc.day} (${inc.shift.toUpperCase()})</td>
+              <td style="border:1px solid #0f172a;">${inc.remarks || 'Bacaan melepasi had piawai'} — <strong>${inc.cur}°C (Min ${inc.min}°C, Max ${inc.max}°C)</strong></td>
+              <td style="border:1px solid #0f172a;">${inc.staff}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div class="grid-2" style="padding-top:8px;font-size:11.5px;">
+        <div style="border:1px solid #0f172a;padding:10px;">
+          <div>Disediakan oleh:</div>
+          <div style="font-weight:800;margin-top:6px;">Nama / Jawatan: ${prepDisplay} (${prepTitleDisplay})</div>
+          <div>Tarikh: <strong>${so.prepared_at || '........................'}</strong></div>
+        </div>
+        <div style="border:1px solid #0f172a;padding:10px;">
+          <div>Disahkan oleh:</div>
+          <div style="font-weight:800;margin-top:6px;">Nama / Jawatan: ${verDisplay} (${verTitleDisplay})</div>
+          <div>Tarikh: <strong>${so.verified_at || '........................'}</strong></div>
+        </div>
+      </div>
+    </div>
+  ` : '';
+
+  document.getElementById('signoffDynamicArea').innerHTML = `
+    <!-- 2-PERSON SIGN-OFF CONTROL CARD -->
+    <div class="signoff-card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #f1f5f9;padding-bottom:10px;">
+        <div>
+          <h3 style="font-size:14.5px;font-weight:800;">Monthly Clinical Audit &amp; Verification Sign-Off</h3>
+          <p style="font-size:11.5px;color:#64748b;">2-Person Regulatory Compliance (1. Preparer In-Charge ➔ 2. Department Head Verifier)</p>
+        </div>
+        ${statusBadgeHtml}
+      </div>
+
+      <div class="grid-2">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
+          <span style="font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase;display:block;">1. Prepared By (Duty Officer / Subunit PIC):</span>
+          ${so.prepared_by_name ? `
+            <div style="font-weight:800;font-size:13px;color:#0f172a;margin-top:4px;">👤 ${so.prepared_by_name}</div>
+            <div style="font-size:11px;color:#64748b;">${so.prepared_by_title}</div>
+            <div style="font-size:10.5px;color:#2563eb;font-family:monospace;margin-top:3px;">Signed: ${so.prepared_at} ${so.preparer_notes ? `• "${so.preparer_notes}"` : ''}</div>
+          ` : `
+            <div style="font-size:12px;color:#94a3b8;font-style:italic;margin-top:4px;">Not yet submitted. Designated: <strong>${p1 ? p1.name : 'Unassigned'}</strong> ${p2 ? `(Backup: ${p2.name})` : ''}</div>
+          `}
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
+          <span style="font-size:10px;font-weight:900;color:#64748b;text-transform:uppercase;display:block;">2. Verified By (Department Head / Quality Officer):</span>
+          ${so.verified_by_name ? `
+            <div style="font-weight:800;font-size:13px;color:#065f46;margin-top:4px;">👑 ${so.verified_by_name}</div>
+            <div style="font-size:11px;color:#64748b;">${so.verified_by_title}</div>
+            <div style="font-size:10.5px;color:#059669;font-family:monospace;margin-top:3px;">Verified: ${so.verified_at} ${so.verifier_notes ? `• "${so.verifier_notes}"` : ''}</div>
+          ` : `
+            <div style="font-size:12px;color:#94a3b8;font-style:italic;margin-top:4px;">Pending verification. Designated: <strong>${v1 ? v1.name : 'Unassigned'}</strong> ${v2 ? `(Backup: ${v2.name})` : ''}</div>
+          `}
+        </div>
+      </div>
+
+      ${actionRowHtml}
+    </div>
+
+    <!-- OFFICIAL CARTA SUHU BILIK FRONT SHEET -->
+    <div class="moh-sheet">
+      <div style="border:1px solid #0f172a;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #0f172a;padding-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <div style="font-size:10px;font-weight:800;color:${isLocked ? '#059669' : '#2563eb'};">${isLocked ? '🔒 LOCKED AUDIT RECORD' : '🔓 OPEN FOR SHIFT LOGGING / BACKFILL'}</div>
+          <div style="text-align:center;flex:1;">
+            <div style="font-size:14px;font-weight:900;">CARTA SUHU BILIK</div>
+            <div style="font-size:10.5px;font-weight:700;">CARTA PENGAMBILAN SUHU BILIK: <span style="text-decoration:underline;font-family:monospace;">${room.name}</span> &nbsp;|&nbsp; BULAN: DECEMBER 2026</div>
+          </div>
+          <span style="font-size:10px;font-weight:900;border:1px solid #0f172a;padding:2px 8px;font-family:monospace;background:#f8fafc;">${formCode}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;padding-top:6px;flex-wrap:wrap;gap:4px;">
+          <span>NAMA FASILITI: <strong>${DB.facilityName.toUpperCase()}</strong> &nbsp;|&nbsp; LOKASI: <strong>${sub ? sub.name : ''} — ${room.name}</strong></span>
+          <span>Julat Suhu Piawai: <strong style="color:#047857;font-family:monospace;">${prof.min_temp}°C ke ${prof.max_temp}°C</strong></span>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;border:1px solid #0f172a;">
+        ${svgChart}
+      </div>
+
+      <!-- OFFICIAL SIGNATURE BLOCKS AT FOOTER OF FORM -->
+      <div class="grid-2" style="padding-top:4px;">
+        <div style="border:1px solid #0f172a;padding:10px;text-align:center;background:${so.prepared_by_name ? '#f0fdf4' : '#fff'};">
+          <div style="font-size:10px;font-weight:900;text-transform:uppercase;">Disemak oleh (Prepared By):</div>
+          <div style="font-family:monospace;font-weight:900;font-size:12px;text-decoration:underline;margin-top:6px;">${prepDisplay}</div>
+          <div style="font-size:10px;color:#334155;font-weight:700;">${prepTitleDisplay}</div>
+          <div style="font-size:10px;color:#475569;margin-top:3px;">Tarikh: ${so.prepared_at || '................................................'}</div>
+        </div>
+        <div style="border:1px solid #0f172a;padding:10px;text-align:center;background:${so.status === 'verified' ? '#ecfdf5' : '#fff'};">
+          <div style="font-size:10px;font-weight:900;text-transform:uppercase;">Disahkan oleh (Verified By):</div>
+          <div style="font-family:monospace;font-weight:900;font-size:12px;text-decoration:underline;margin-top:6px;color:#064e3b;">${verDisplay}</div>
+          <div style="font-size:10px;color:#334155;font-weight:700;">${verTitleDisplay}</div>
+          <div style="font-size:10px;color:#475569;margin-top:3px;">Tarikh: ${so.verified_at || '................................................'}</div>
+        </div>
+      </div>
+    </div>
+
+    ${backPageHtml}
+  `;
+}
+
+function buildReportChartSvg(room, prof, logs, isLocked) {
+  const days = 15;
+  const totalSlots = days * 2;
+  const width = 980, height = 330, padL = 74, padR = 14;
+  const headerDayY = 0, headerShiftY = 20, plotTopY = 38, plotBottomY = 235;
+  const rowResetY = 235, rowStaffY = 257, rowCatatanY = 304, gridBottomY = 326;
+
+  const minVal = prof.graph_min_temp, maxVal = prof.graph_max_temp;
+  const range = (maxVal - minVal) || 1;
+  const colW = (width - padL - padR) / totalSlots;
+  const getX = i => padL + i * colW + colW / 2;
+  const getY = v => plotBottomY - ((v - minVal) / range) * (plotBottomY - plotTopY);
+
+  const tMaxY = getY(prof.max_temp), tMinY = getY(prof.min_temp);
+
+  let cols = '', ptsMax = [], ptsMin = [], ptsCur = '', symbols = '';
+  const pMx = [], pMn = [], pCr = [];
+
+  for (let d = 1; d <= days; d++) {
+    const dow = new Date(2026, 11, d).getDay();
+    const isOff = (dow === 0 || dow === 6);
+    ['am', 'pm'].forEach((sh, idx) => {
+      const slotIdx = (d - 1) * 2 + idx;
+      const xL = padL + slotIdx * colW, xC = getX(slotIdx);
+      const found = logs.find(l => l.day === d && l.shift === sh);
+
+      if (idx === 0 && isOff) {
+        cols += `<rect x="${xL}" y="${plotTopY}" width="${colW * 2}" height="${gridBottomY - plotTopY}" fill="#94a3b8" opacity="0.28" />`;
+      }
+      cols += `<line x1="${xL}" y1="0" x2="${xL}" y2="${gridBottomY}" stroke="${idx === 0 ? '#334155' : '#cbd5e1'}" stroke-width="${idx === 0 ? '1' : '0.5'}" />`;
+      if (idx === 0) {
+        cols += `<rect x="${xL}" y="0" width="${colW * 2}" height="20" fill="#f8fafc" stroke="#334155" stroke-width="0.5" />
+                 <text x="${xL + colW}" y="14" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">${d}</text>`;
+      }
+      cols += `<rect x="${xL}" y="20" width="${colW}" height="18" fill="#fff" stroke="#cbd5e1" stroke-width="0.5" />
+               <text x="${xC}" y="32" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="bold" fill="#475569">${sh}</text>`;
+
+      if (found) {
+        const inits = found.staff.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
+        cols += `<text x="${xC}" y="${rowResetY + 15}" text-anchor="middle" font-size="11" font-weight="bold" fill="#16a34a">✓</text>
+                 <text x="${xC}" y="${rowStaffY + 24}" text-anchor="middle" transform="rotate(-90 ${xC} ${rowStaffY + 24})" font-size="8" font-family="monospace" font-weight="bold" fill="#0f172a">${inits}</text>
+                 <text x="${xC}" y="${rowCatatanY + 16}" text-anchor="middle" font-size="9.5">${found.remarks ? '📝' : '—'}</text>`;
+
+        const yC = getY(found.cur), yMx = getY(found.max), yMn = getY(found.min);
+        pCr.push(`${xC},${yC}`); pMx.push(`${xC},${yMx}`); pMn.push(`${xC},${yMn}`);
+        const tri = `${xC},${yMn - 5} ${xC - 4.5},${yMn + 3.5} ${xC + 4.5},${yMn + 3.5}`;
+        const star = `${xC},${yC - 5.5} ${xC + 1.6},${yC - 1.6} ${xC + 5.5},${yC} ${xC + 1.6},${yC + 1.6} ${xC},${yC + 5.5} ${xC - 1.6},${yC + 1.6} ${xC - 5.5},${yC} ${xC - 1.6},${yC - 1.6}`;
+        symbols += `<circle cx="${xC}" cy="${yMx}" r="4" fill="#dc2626" stroke="#fff" />
+                    <polygon points="${tri}" fill="#16a34a" stroke="#fff" />
+                    <polygon points="${star}" fill="#00b4d8" stroke="#fff" stroke-width="0.7" />`;
+      } else {
+        cols += `
+          <g style="cursor:pointer;" onclick="handleReportSlotClick(${d}, '${sh}')">
+            <rect x="${xL + 2}" y="${rowStaffY + 3}" width="${colW - 4}" height="40" rx="2" fill="${isLocked ? '#f1f5f9' : '#fff1f2'}" stroke="${isLocked ? '#94a3b8' : '#f43f5e'}" stroke-width="0.8" stroke-dasharray="2 2" />
+            <text x="${xC}" y="${rowStaffY + 24}" text-anchor="middle" transform="rotate(-90 ${xC} ${rowStaffY + 24})" font-size="7.5" font-weight="bold" fill="${isLocked ? '#64748b' : '#e11d48'}">${isLocked ? 'Locked' : '+ Fill'}</text>
+          </g>
+        `;
+      }
+    });
+  }
+
+  let yTicks = '';
+  const step = range <= 15 ? 2 : 5;
+  for (let v = minVal; v <= maxVal; v += step) {
+    const y = getY(v);
+    yTicks += `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e2e8f0" />
+               <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="8.5" font-family="monospace" font-weight="bold" fill="#475569">${v.toFixed(1)}</text>`;
+  }
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" style="width:100%;min-width:780px;display:block;background:#fff;user-select:none;">
+      <rect x="${padL}" y="${tMaxY}" width="${width - padL - padR}" height="${Math.max(0, tMinY - tMaxY)}" fill="#ecfdf5" opacity="0.8" />
+      <line x1="${padL}" y1="${tMaxY}" x2="${width - padR}" y2="${tMaxY}" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 4" />
+      <line x1="${padL}" y1="${tMinY}" x2="${width - padR}" y2="${tMinY}" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 4" />
+      ${yTicks}
+      ${cols}
+      <rect x="0" y="0" width="${padL}" height="20" fill="#f8fafc" stroke="#334155" /><text x="${padL/2}" y="14" text-anchor="middle" font-size="8.5" font-weight="bold">Tarikh</text>
+      <rect x="0" y="20" width="${padL}" height="18" fill="#f1f5f9" stroke="#334155" /><text x="${padL/2}" y="32" text-anchor="middle" font-size="8" font-weight="bold">Suhu (°C)</text>
+      <rect x="0" y="${rowResetY}" width="${padL}" height="22" fill="#f8fafc" stroke="#334155" /><text x="${padL/2}" y="${rowResetY+15}" text-anchor="middle" font-size="8" font-weight="bold">RESET</text>
+      <rect x="0" y="${rowStaffY}" width="${padL}" height="47" fill="#f8fafc" stroke="#334155" /><text x="${padL/2}" y="${rowStaffY+27}" text-anchor="middle" font-size="8" font-weight="bold">T/T STAF</text>
+      <rect x="0" y="${rowCatatanY}" width="${padL}" height="22" fill="#f8fafc" stroke="#334155" /><text x="${padL/2}" y="${rowCatatanY+15}" text-anchor="middle" font-size="8" font-weight="bold">CATATAN</text>
+      <line x1="0" y1="${rowResetY}" x2="${width - padR}" y2="${rowResetY}" stroke="#0f172a" />
+      <line x1="0" y1="${rowStaffY}" x2="${width - padR}" y2="${rowStaffY}" stroke="#334155" />
+      <line x1="0" y1="${rowCatatanY}" x2="${width - padR}" y2="${rowCatatanY}" stroke="#334155" />
+      <line x1="0" y1="${gridBottomY}" x2="${width - padR}" y2="${gridBottomY}" stroke="#0f172a" />
+      ${pMx.length > 1 ? `<polyline fill="none" stroke="#dc2626" stroke-width="2" points="${pMx.join(' ')}" />` : ''}
+      ${pMn.length > 1 ? `<polyline fill="none" stroke="#16a34a" stroke-width="2" points="${pMn.join(' ')}" />` : ''}
+      ${pCr.length > 1 ? `<polyline fill="none" stroke="#00b4d8" stroke-width="2" points="${pCr.join(' ')}" />` : ''}
+      ${symbols}
+    </svg>
+  `;
+}
+
+function handleReportSlotClick(day, shift) {
+  const so = getRoomSignoff(DB.selectedSignoffRoomId);
+  if (so.status === 'verified') {
+    showToast('This month has been verified and locked. New entries or edits are prohibited!', 'err');
+    return;
+  }
+  DB.pendingBackfillSlot = { day, shift };
+  document.getElementById('rbfHeader').innerText = `Backfill Shift — Dec ${day} (${shift.toUpperCase()})`;
+  openM('reportBackfillModal');
+}
+
+function submitReportBackfill(e) {
+  e.preventDefault();
+  const s = DB.pendingBackfillSlot;
+  if (!s) return;
+  const cur = parseFloat(document.getElementById('rbfCur').value);
+  const max = parseFloat(document.getElementById('rbfMax').value);
+  const min = parseFloat(document.getElementById('rbfMin').value);
+  const sorted = [cur, max, min].sort((a, b) => a - b);
+  const remarks = document.getElementById('rbfRemarks').value.trim();
+
+  if (!DB.reportLogs[DB.selectedSignoffRoomId]) DB.reportLogs[DB.selectedSignoffRoomId] = [];
+  DB.reportLogs[DB.selectedSignoffRoomId].push({
+    day: s.day, shift: s.shift, cur: sorted[1], max: sorted[2], min: sorted[0], hCur: 60, hMax: 63, hMin: 56,
+    staff: currentUser().name, remarks
+  });
+  closeM('reportBackfillModal');
+  showToast(`Backfilled Dec ${s.day} (${s.shift.toUpperCase()}) successfully.`, 'ok');
+  renderSignoffView();
+}
+
+// 2-PERSON SIGN-OFF SECURITY MODAL LOGIC
+function openSignoffModal(action) {
+  DB.signoffAction = action;
+  const me = currentUser();
+  document.getElementById('soModalHeader').innerText = `Security Sign-Off Verification (${action === 'prepare' ? 'Preparer' : 'Verifier'})`;
+  document.getElementById('soSignerIdentityBox').innerHTML = `Signing as: <strong>${me.name}</strong> (${me.title})<br>Account: <span style="font-family:monospace;">${me.email}</span>`;
+  document.getElementById('soPasswordInput').value = 'pass123';
+  document.getElementById('soNotesInput').value = '';
+  document.getElementById('soModalErr').style.display = 'none';
+
+  const nameBox = document.getElementById('soNameConfirmBox');
+  if (action === 'verify') {
+    nameBox.style.display = 'flex';
+    document.getElementById('soExpectedNameText').innerText = me.name;
+    document.getElementById('soConfirmNameInput').value = '';
+    checkVerifierNameMatch();
+  } else {
+    nameBox.style.display = 'none';
+    document.getElementById('soPasswordInput').disabled = false;
+    document.getElementById('soSubmitBtn').disabled = false;
+  }
+  openM('signoffAuthModal');
+}
+
+function autofillExpectedName() {
+  document.getElementById('soConfirmNameInput').value = currentUser().name;
+  checkVerifierNameMatch();
+}
+
+function checkVerifierNameMatch() {
+  if (DB.signoffAction !== 'verify') return;
+  const typed = document.getElementById('soConfirmNameInput').value.trim().toLowerCase();
+  const expected = currentUser().name.trim().toLowerCase();
+  const matched = typed !== '' && typed === expected;
+  const fb = document.getElementById('soNameMatchFeedback');
+  if (!typed) {
+    fb.innerText = 'Click the underlined name above to auto-fill, or type it manually.';
+    fb.style.color = '#64748b';
+  } else if (matched) {
+    fb.innerText = '✓ Full name confirmed! Password unlocked.';
+    fb.style.color = '#059669';
+  } else {
+    fb.innerText = 'Name does not match yet.';
+    fb.style.color = '#e11d48';
+  }
+  document.getElementById('soPasswordInput').disabled = !matched;
+  document.getElementById('soSubmitBtn').disabled = !matched;
+}
+
+function executeSignoffSubmit(e) {
+  e.preventDefault();
+  const pass = document.getElementById('soPasswordInput').value.trim();
+  const notes = document.getElementById('soNotesInput').value.trim();
+  const errEl = document.getElementById('soModalErr');
+
+  if (pass !== 'pass123') {
+    errEl.innerText = '⚠️ Incorrect account password. Use demo password: pass123';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const room = DB.rooms.find(r => r.id === DB.selectedSignoffRoomId);
+  const sub = findSubunit(room.subunit_id);
+  const p1 = sub ? findUser(sub.p1_id) : null;
+  const p2 = sub ? findUser(sub.p2_id) : null;
+  const v1 = sub ? findUser(sub.v1_id) : null;
+  const v2 = sub ? findUser(sub.v2_id) : null;
+  const me = currentUser();
+  const todayStr = '08/12/2026';
+
+  const so = DB.signoffs[room.id] || { status: 'draft' };
+
+  if (DB.signoffAction === 'prepare') {
+    const isBackup = Boolean(p2 && p2.id === me.id && (!p1 || p1.id !== me.id));
+    so.prepared_by_user_id = me.id;
+    so.prepared_by_name = isBackup ? `${me.name} (b/p ${p1 ? p1.name : 'Primary Preparer'})` : me.name;
+    so.prepared_by_title = me.title;
+    so.prepared_at = todayStr;
+    so.preparer_notes = notes || 'Verified against raw sensor telemetry';
+    so.status = isBackup ? 'pending_primary_prepare' : 'submitted';
+    DB.signoffs[room.id] = so;
+
+    closeM('signoffAuthModal');
+    completeMission('prepare');
+
+    if (isBackup) {
+      showToast('Signed as Backup Preparer! A Telegram approval request was sent to Primary Preparer ' + (p1?.name || ''), 'ok');
+      triggerTelegramBackupPopup('prepare', room, me, p1);
+    } else {
+      showToast('Report submitted and endorsed by Primary Preparer! Ready for Department Head Verification.', 'ok');
+    }
+    renderSignoffView();
+    return;
+  }
+
+  if (DB.signoffAction === 'verify') {
+    if (so.prepared_by_user_id === me.id) {
+      errEl.innerText = '⛔ Regulatory Rule: Verifier cannot be the same person who prepared the report!';
+      errEl.style.display = 'block';
+      return;
+    }
+    const isBackupV = Boolean(v2 && v2.id === me.id && (!v1 || v1.id !== me.id));
+    so.verified_by_user_id = me.id;
+    so.verified_by_name = isBackupV ? `${me.name} (b/p ${v1 ? v1.name : 'Primary Verifier'})` : me.name;
+    so.verified_by_title = me.title;
+    so.verified_at = todayStr;
+    so.verifier_notes = notes || 'Audited and compliant';
+    so.status = isBackupV ? 'pending_primary_verify' : 'verified';
+    DB.signoffs[room.id] = so;
+
+    closeM('signoffAuthModal');
+    completeMission('verify');
+
+    if (isBackupV) {
+      showToast('Signed as Backup Verifier! A Telegram approval request was sent to Primary Verifier ' + (v1?.name || ''), 'ok');
+      triggerTelegramBackupPopup('verify', room, me, v1);
+    } else {
+      showToast('🔒 Report officially audited, signed, and permanently locked against edits!', 'ok');
+    }
+    renderSignoffView();
+  }
+}
+
+function triggerTelegramBackupPopup(stage, room, backupUser, primaryUser) {
+  const pop = document.getElementById('tgApprovalPopup');
+  document.getElementById('tgPopupRecipient').innerText = primaryUser ? primaryUser.name : 'Primary Officer';
+  if (stage === 'prepare') {
+    document.getElementById('tgPopupMessage').innerHTML =
+      `📋 <strong>Pengesahan Wakil (Backup Preparer)</strong><br><br>` +
+      `• Lokasi: <strong>${room.name}</strong><br>` +
+      `• Bulan/Tahun: <strong>12/2026</strong><br>` +
+      `• Ditandatangani oleh (Backup): <strong>${backupUser.name}</strong><br><br>` +
+      `Sebagai Pegawai Penyemak Utama, sila sahkan tindakan wakil ini:`;
+    document.getElementById('tgPopupButtons').innerHTML = `
+      <button class="tg-popup-btn" onclick="resolveBackupTelegram('${room.id}', 'prepare', true)">✅ Luluskan Tandatangan Wakil</button>
+      <button class="tg-popup-btn" style="background:#9f1239;" onclick="resolveBackupTelegram('${room.id}', 'prepare', false)">❌ Tolak</button>
+    `;
+  } else {
+    document.getElementById('tgPopupMessage').innerHTML =
+      `👑 <strong>Pengesahan Wakil Ketua Unit (Backup Verifier)</strong><br><br>` +
+      `• Lokasi: <strong>${room.name}</strong><br>` +
+      `• Bulan/Tahun: <strong>12/2026</strong><br>` +
+      `• Disahkan oleh (Backup): <strong>${backupUser.name}</strong><br><br>` +
+      `Sebagai Pegawai Pengesah Utama, sila sahkan &amp; kunci laporan bulanan ini:`;
+    document.getElementById('tgPopupButtons').innerHTML = `
+      <button class="tg-popup-btn" onclick="resolveBackupTelegram('${room.id}', 'verify', true)">✅ Sahkan &amp; Kunci Laporan</button>
+      <button class="tg-popup-btn" style="background:#9f1239;" onclick="resolveBackupTelegram('${room.id}', 'verify', false)">❌ Tolak</button>
+    `;
+  }
+  pop.classList.add('open');
+}
+
+function resolveBackupTelegram(roomId, stage, approve) {
+  const so = DB.signoffs[roomId];
+  if (!so) return;
+  document.getElementById('tgApprovalPopup').classList.remove('open');
+  if (approve) {
+    if (stage === 'prepare') {
+      so.status = 'submitted';
+      showToast('Primary Preparer approved Backup signature via Telegram! Report is now ready for Department Head Verification.', 'ok');
+    } else {
+      so.status = 'verified';
+      showToast('🔒 Primary Verifier approved Backup verification via Telegram! Report is now Verified & Locked.', 'ok');
+    }
+  } else {
+    if (stage === 'prepare') {
+      DB.signoffs[roomId] = { status: 'draft' };
+      showToast('Backup Preparer signature rejected by Primary Preparer.', 'err');
+    } else {
+      so.status = 'submitted';
+      so.verified_by_name = null;
+      so.verified_at = null;
+      showToast('Backup Verifier signature rejected by Primary Verifier.', 'err');
+    }
+  }
+  renderSignoffView();
+}
+
+function renderAll() {
+  if (DB.mainView === 'admin') renderAdminTab();
+  else renderSignoffView();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+});
+</script>
+</body>
+</html>
